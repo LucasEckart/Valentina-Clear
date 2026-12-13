@@ -1,0 +1,49 @@
+﻿@model Valentina_Clear.ViewModels.Clientes.ClientesIndexVM
+@{
+    ViewData["Title"] = "Clientes";
+}
+
+<div class="page-container">
+    <form id="antiForgery" method="post">
+        @Html.AntiForgeryToken()
+    </form>
+
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div>
+            <div class="text-muted small">Total: @Model.TotalClientes</div>
+        </div>
+
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalClienteCreate">
+            + Nuevo cliente
+        </button>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-6">
+                    <label class="form-label small text-muted">Buscar</label>
+                    <input id="clientesQ" class="form-control" value="@Model.Filtros.Q" placeholder="Nombre, apellido, código, celular..." />
+                </div>
+
+                <div class="col-md-3">
+                    <button id="btnClientesBuscar" class="btn btn-outline-secondary w-100">Filtrar</button>
+                </div>
+
+                <div class="col-md-3 text-end">
+                    <a class="btn btn-outline-secondary w-100" href="@Url.Action("Index", "Clientes")">Limpiar filtros</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="clientesTableHost">
+        @await Html.PartialAsync("_ClientesTable", Model.Table)
+    </div>
+
+    @await Html.PartialAsync("_ClientesModals")
+</div>
+
+@section Scripts {
+    <script src="~/js/clientes.js" asp-append-version="true"></script>
+}

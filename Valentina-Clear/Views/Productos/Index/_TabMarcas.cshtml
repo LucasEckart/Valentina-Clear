@@ -1,0 +1,157 @@
+﻿@model Valentina_Clear.ViewModels.Productos.ProductosIndexVM
+
+<div class="data-card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="mb-0">Marcas</h5>
+            <small class="text-muted">Administrá las marcas del catálogo</small>
+        </div>
+        <div class="text-muted small">@Model.Marcas.Count marcas</div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table data-table align-middle">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+@*                     <th>Color</th> *@
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Marcas == null || Model.Marcas.Count == 0)
+                {
+                    <tr>
+                        <td colspan="3" class="text-center text-muted py-4">No hay marcas para mostrar.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var m in Model.Marcas)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@m.Nombre</td>
+@*                             <td>
+                                @if (!string.IsNullOrWhiteSpace(m.ColorHex))
+                                {
+                                    <span class="color-swatch" style="background:@m.ColorHex" title="@m.ColorHex"></span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+ *@
+                            <td>
+                                @if (m.Activo)
+                                {
+                                    <span class="badge badge-success">Activa</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-danger">Inactiva</span>
+                                }
+                            </td>
+                            <td class="text-end">
+
+                                <!-- Editar -->
+                                <button type="button"
+                                        class="btn btn-outline-secondary btn-sm btn-action"
+                                        title="Editar"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#modalEditarMarca"
+                                        data-id="@m.Id"
+                                        data-nombre="@m.Nombre">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+
+                                <!-- Toggle -->
+                                <form asp-controller="Marcas" asp-action="ToggleActivo" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@m.Id" />
+                                    <input type="hidden" name="returnTab" value="marcas" />
+
+                                    @if (m.Activo)
+                                    {
+                                        <button type="submit" class="btn btn-outline-danger btn-sm btn-action" title="Desactivar">
+                                            <i class="bi bi-slash-circle"></i>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="submit" class="btn btn-outline-success btn-sm btn-action" title="Activar">
+                                            <i class="bi bi-check-circle"></i>
+                                        </button>
+                                    }
+                                </form>
+
+                                <!-- Eliminar -->
+                                <button type="button"
+                                        class="btn btn-outline-danger btn-sm btn-action"
+                                        title="Eliminar"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#modalEliminarMarca"
+                                        data-id="@m.Id"
+                                        data-nombre="@m.Nombre">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+        @{
+            var p = Model.MarcasPager;
+        }
+
+        @if (p.TotalItems > 0)
+        {
+            <div class="d-flex justify-content-between align-items-center mt-3">
+                <div class="text-muted small">
+                    Mostrando @p.StartItem-@p.EndItem de @p.TotalItems
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <a class="btn btn-sm btn-light @(p.HasPrev ? "" : "disabled")"
+                       asp-action="Index"
+                       asp-route-tab="marcas"
+                       asp-route-q="@Model.Filtros.Q"
+                       asp-route-page="@(p.Page - 1)">
+                        Anterior
+                    </a>
+
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0">
+                            @{
+                                var start = Math.Max(1, p.Page - 2);
+                                var end = Math.Min(p.TotalPages, p.Page + 2);
+                            }
+                            @for (int i = start; i <= end; i++)
+                            {
+                                <li class="page-item @(i == p.Page ? "active" : "")">
+                                    <a class="page-link"
+                                       asp-action="Index"
+                                       asp-route-tab="marcas"
+                                       asp-route-q="@Model.Filtros.Q"
+                                       asp-route-page="@i">@i</a>
+                                </li>
+                            }
+                        </ul>
+                    </nav>
+
+                    <a class="btn btn-sm btn-light @(p.HasNext ? "" : "disabled")"
+                       asp-action="Index"
+                       asp-route-tab="marcas"
+                       asp-route-q="@Model.Filtros.Q"
+                       asp-route-page="@(p.Page + 1)">
+                        Siguiente
+                    </a>
+                </div>
+            </div>
+        }
+
+    </div>
+</div>

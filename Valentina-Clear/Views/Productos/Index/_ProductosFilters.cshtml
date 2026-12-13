@@ -1,0 +1,96 @@
+﻿@model Valentina_Clear.ViewModels.Productos.ProductosIndexVM
+
+@{
+    var tab = (Model.Tab ?? "skus").ToLowerInvariant();
+
+    // Qué filtros aplican según tab
+    var usaCategoria = tab == "skus" || tab == "base";
+    var usaMarca = tab == "skus";
+}
+
+<div class="filter-card mb-3">
+    <form method="get"
+          asp-controller="Productos"
+          asp-action="Index"
+          class="row g-3 align-items-end">
+
+        <!-- Mantener tab -->
+        <input type="hidden" name="tab" value="@tab" />
+
+        <!-- Buscar (más chico) -->
+        <div class="col-12 col-lg-4">
+            <label class="form-label mb-1">Buscar</label>
+            <div class="input-group">
+                <span class="input-group-text bg-white">
+                    <i class="bi bi-search text-muted"></i>
+                </span>
+                <input type="text"
+                       class="form-control"
+                       name="q"
+                       value="@Model.Filtros?.Q"
+                       placeholder="Nombre, código de barra..."
+                       autocomplete="off" />
+            </div>
+        </div>
+
+        <!-- Categoría -->
+        <div class="col-12 col-lg-3">
+            <label class="form-label mb-1">Categoría</label>
+            <select class="form-select"
+                    name="categoriaId"
+                    @(usaCategoria ? "" : "disabled")>
+                <option value="">Todas</option>
+
+                @foreach (var item in Model.CategoriasSelect)
+                {
+                    var selected = Model.Filtros?.CategoriaId?.ToString() == item.Value;
+                    <option value="@item.Value" selected="@(selected ? "selected" : null)">
+                        @item.Text
+                    </option>
+                }
+            </select>
+
+            @if (!usaCategoria)
+            {
+                <input type="hidden" name="categoriaId" value="@Model.Filtros?.CategoriaId" />
+            }
+        </div>
+
+        <!-- Marca -->
+        <div class="col-12 col-lg-3">
+            <label class="form-label mb-1">Marca</label>
+            <select class="form-select"
+                    name="marcaId"
+                    @(usaMarca ? "" : "disabled")>
+                <option value="">Todas</option>
+
+                @foreach (var item in Model.MarcasSelect)
+                {
+                    var selected = Model.Filtros?.MarcaId?.ToString() == item.Value;
+                    <option value="@item.Value" selected="@(selected ? "selected" : null)">
+                        @item.Text
+                    </option>
+                }
+            </select>
+
+            @if (!usaMarca)
+            {
+                <input type="hidden" name="marcaId" value="@Model.Filtros?.MarcaId" />
+            }
+        </div>
+
+        <!-- Botones juntos -->
+        <div class="col-12 col-lg-2 d-flex gap-2">
+            <button type="submit" class="btn btn-outline-secondary w-100">
+                <i class="bi bi-funnel me-1"></i> Filtrar
+            </button>
+
+            <a class="btn btn-outline-secondary w-100"
+               asp-controller="Productos"
+               asp-action="Index"
+               asp-route-tab="@tab">
+                Limpiar
+            </a>
+        </div>
+    </form>
+</div>

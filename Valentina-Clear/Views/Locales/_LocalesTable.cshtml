@@ -1,0 +1,153 @@
+﻿@model Valentina_Clear.ViewModels.Locales.LocalesTableVM
+
+<div class="card shadow-sm border-0 locales-card">
+    <div class="card-header bg-white d-flex align-items-center justify-content-between py-3 locales-card-header">
+        <div>
+            <div class="fw-semibold">Listado</div>
+            <div class="text-muted small">Administrá los locales y sus usuarios</div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge rounded-pill text-bg-light border locales-pill">
+                @Model.TotalLocales locales
+            </span>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table align-middle mb-0 locales-table">
+            <thead>
+                <tr class="small text-muted text-uppercase locales-thead">
+                    <th style="min-width:220px;">Local</th>
+                    <th>Dirección</th>
+                    <th style="width:130px;">Estado</th>
+                    <th class="text-end" style="width:160px;">Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @if (Model.Items == null || Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="4" class="text-center text-muted py-5">
+                            <div class="d-flex flex-column align-items-center gap-1">
+                                <i class="bi bi-inboxes fs-3 opacity-50"></i>
+                                <div class="fw-semibold">No hay locales para mostrar</div>
+                                <div class="small">Creá el primer local con el botón “Nuevo local”.</div>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var l in Model.Items)
+                    {
+                        <tr class="locales-row">
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="locales-dot @(l.Activo ? "dot-ok" : "dot-off")"></span>
+                                    <div class="fw-semibold">@l.Nombre</div>
+                                </div>
+                            </td>
+
+                            <td class="text-muted">
+                                @(!string.IsNullOrWhiteSpace(l.Direccion) ? l.Direccion : "-")
+                            </td>
+
+                            <td>
+                                @if (l.Activo)
+                                {
+                                    <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">
+                                        Activo
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle">
+                                        Inactivo
+                                    </span>
+                                }
+                            </td>
+
+                            <td class="text-end">
+                                <div class="btn-group locales-actions" role="group" aria-label="Acciones">
+                                    <button type="button"
+                                            class="btn btn-light btn-sm border"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalEditarLocal"
+                                            data-id="@l.Id"
+                                            data-nombre="@l.Nombre"
+                                            data-direccion="@l.Direccion"
+                                            data-activo="@l.Activo"
+@*                                             data-username="@l.UserName"
+                                            data-email="@l.Email" *@
+                                            title="Editar">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+
+
+                                    <form class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="button"
+                                                class="btn btn-light btn-sm border btnLocalToggle"
+                                                data-id="@l.Id"
+                                                title="Activar/Desactivar">
+                                            <i class="bi bi-arrow-repeat"></i>
+                                        </button>
+                                    </form>
+
+                                    <button type="button"
+                                            class="btn btn-light btn-sm border text-danger"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalEliminarLocal"
+                                            data-id="@l.Id"
+                                            data-nombre="@l.Nombre"
+                                            title="Eliminar">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Footer / Paginador -->
+    <div class="card-footer bg-white d-flex justify-content-between align-items-center py-3 locales-card-footer">
+        <div class="text-muted small">
+            Mostrando <span class="fw-semibold">@Model.Pager.StartItem-@Model.Pager.EndItem</span>
+            de <span class="fw-semibold">@Model.Pager.TotalItems</span>
+        </div>
+
+        <nav aria-label="Paginación">
+            <ul class="pagination pagination-sm mb-0 locales-pagination">
+                <li class="page-item @(Model.Pager.HasPrev ? "" : "disabled")">
+                    <a class="page-link locales-page" href="#" data-page="@(Model.Pager.Page - 1)">
+                        <i class="bi bi-chevron-left"></i>
+                        <span class="d-none d-md-inline ms-1">Anterior</span>
+                    </a>
+                </li>
+
+                @{
+                    for (int p = 1; p <= Model.Pager.TotalPages; p++)
+                    {
+                        var active = p == Model.Pager.Page ? "active" : "";
+                        <li class="page-item @active">
+                            <a class="page-link locales-page" href="#" data-page="@p">@p</a>
+                        </li>
+                    }
+                }
+
+                <li class="page-item @(Model.Pager.HasNext ? "" : "disabled")">
+                    <a class="page-link locales-page" href="#" data-page="@(Model.Pager.Page + 1)">
+                        <span class="d-none d-md-inline me-1">Siguiente</span>
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</div>
+

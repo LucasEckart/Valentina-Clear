@@ -1,31 +1,805 @@
 html {
-  font-size: 14px;
+    font-size: 14px;
 }
 
 @media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
+    html {
+        font-size: 16px;
+    }
 }
 
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+    box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
 }
 
 html {
-  position: relative;
-  min-height: 100%;
+    position: relative;
+    min-height: 100%;
 }
 
 body {
-  margin-bottom: 60px;
+    margin-bottom: 60px;
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+    color: var(--bs-secondary-color);
+    text-align: end;
 }
 
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+    text-align: start;
 }
+
+/* ============================================
+   Valentina Clear - UI base (site.css)
+   Basado en plantilla HTML original
+   ============================================ */
+
+:root {
+    --primary-color: #6366f1;
+    --primary-hover: #4f46e5;
+    --sidebar-width: 250px;
+}
+
+body {
+    box-sizing: border-box;
+    background-color: #f8f9fc;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+/* Sidebar */
+.sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: var(--sidebar-width);
+    height: 100%;
+    background: linear-gradient(180deg, #1e1b4b 0%, #312e81 100%);
+    padding-top: 1rem;
+    z-index: 1000;
+    transition: transform 0.3s ease;
+}
+
+.sidebar-brand {
+    padding: 1rem 1.5rem;
+    color: white;
+    font-size: 1.25rem;
+    font-weight: 700;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    margin-bottom: 1rem;
+}
+
+    .sidebar-brand i {
+        color: #a5b4fc;
+    }
+
+.sidebar-nav .nav-link {
+    color: rgba(255, 255, 255, 0.7);
+    padding: 0.75rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    transition: all 0.2s;
+    border-left: 3px solid transparent;
+}
+
+    .sidebar-nav .nav-link:hover,
+    .sidebar-nav .nav-link.active {
+        color: white;
+        background: rgba(255, 255, 255, 0.1);
+        border-left-color: #a5b4fc;
+    }
+
+    .sidebar-nav .nav-link i {
+        font-size: 1.1rem;
+        width: 24px;
+    }
+
+/* Main Content */
+.main-content {
+    margin-left: var(--sidebar-width);
+    min-height: 100%;
+}
+
+/* Top Navbar */
+.top-navbar {
+    background: white;
+    padding: 1rem 1.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.page-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #1e293b;
+    margin: 0;
+}
+
+/* Cards */
+.stat-card {
+    background: white;
+    border-radius: 12px;
+    padding: 1.25rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    border: 1px solid #e2e8f0;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+    .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .stat-card .stat-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+    }
+
+    .stat-card .stat-value {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    .stat-card .stat-label {
+        font-size: 0.875rem;
+        color: #64748b;
+    }
+
+/* Data Tables */
+.data-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    border: 1px solid #e2e8f0;
+    overflow: hidden;
+}
+
+    .data-card .card-header {
+        background: white;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 1rem 1.25rem;
+    }
+
+.data-table {
+    margin: 0;
+}
+
+    .data-table thead th {
+        background: #f8fafc;
+        border-bottom: 2px solid #e2e8f0;
+        color: #475569;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 0.875rem 1rem;
+        white-space: nowrap;
+    }
+
+    .data-table tbody td {
+        padding: 0.875rem 1rem;
+        vertical-align: middle;
+        color: #334155;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .data-table tbody tr:hover {
+        background: #f8fafc;
+    }
+
+/* Buttons */
+.btn-primary {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+    .btn-primary:hover {
+        background: var(--primary-hover);
+        border-color: var(--primary-hover);
+    }
+
+.btn-action {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+}
+
+/* Badges */
+.badge-success {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.badge-warning {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.badge-danger {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.badge-info {
+    background: #e0e7ff;
+    color: #3730a3;
+}
+
+/* Filter Card */
+.filter-card {
+    background: white;
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    border: 1px solid #e2e8f0;
+}
+
+/* Forms */
+.form-control,
+.form-select {
+    border-radius: 8px;
+    border-color: #e2e8f0;
+    padding: 0.5rem 0.875rem;
+}
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+
+/* Mobile Toggle */
+.sidebar-toggle {
+    display: none;
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    color: #1e293b;
+}
+
+/* Modal */
+.modal-content {
+    border-radius: 12px;
+    border: none;
+}
+
+.modal-header {
+    border-bottom: 1px solid #e2e8f0;
+    padding: 1rem 1.25rem;
+}
+
+.modal-footer {
+    border-top: 1px solid #e2e8f0;
+    padding: 1rem 1.25rem;
+}
+
+/* Tab Pills */
+.nav-pills .nav-link {
+    border-radius: 8px;
+    color: #64748b;
+    padding: 0.5rem 1rem;
+}
+
+    .nav-pills .nav-link.active {
+        background: var(--primary-color);
+    }
+
+/* Mobile Responsive */
+@media (max-width: 991.98px) {
+    .sidebar {
+        transform: translateX(-100%);
+    }
+
+        .sidebar.show {
+            transform: translateX(0);
+        }
+
+    .main-content {
+        margin-left: 0;
+    }
+
+    .sidebar-toggle {
+        display: block;
+    }
+
+    .sidebar-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 999;
+    }
+
+        .sidebar-overlay.show {
+            display: block;
+        }
+}
+
+/* Local badge */
+.local-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.75rem;
+    background: #f1f5f9;
+    border-radius: 20px;
+    font-size: 0.875rem;
+    color: #475569;
+}
+
+    .local-badge i {
+        color: var(--primary-color);
+    }
+
+
+/* Header actions (Productos) */
+.productos-header-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+/* Grupo con borde y radios “controlados” */
+.productos-actions-group {
+    display: inline-flex;
+    align-items: stretch;
+    border: 1px solid #d7dee9;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff;
+}
+
+/* Reset de bordes para que no “peleen” con el contenedor */
+.productos-actions-group .btn {
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+/* Separadores internos */
+.productos-actions-group .btn + .btn {
+    border-left: 1px solid #d7dee9 !important;
+ }
+
+/* Altura consistente con inputs del header */
+.productos-actions-group .btn.btn-sm {
+    padding: 6px 10px;
+    line-height: 1.2;
+}
+
+/* Header de Productos: aire y tamaño de botones */
+.productos-header-actions {
+    margin-bottom: 14px; /* separa del bloque de filtros */
+}
+
+/* Agrandar un poquito solo los botones del header */
+.productos-actions-group .btn.btn-sm {
+    padding: 8px 14px; /* antes 6px 10px */
+    font-size: 0.92rem; /* leve aumento */
+}
+
+/* Que el group no quede pegado al borde del contenedor */
+.productos-actions-group {
+    box-shadow: 0 1px 0 rgba(0,0,0,0.02);
+}
+
+/* Tabs de Productos: separarlos del contenido/tabla */
+.productos-tabs {
+    margin-bottom: 14px; /* aire entre tabs y card/tabla */
+}
+
+    /* Si usás nav-pills, un poco de aire vertical también */
+    .productos-tabs .nav-link {
+        padding: 10px 14px;
+    }
+
+/* =========================
+   Stats cards - Productos
+========================= */
+
+.productos-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.stat-card {
+    background: #fff;
+    border: 1px solid #e5ebf3;
+    border-radius: 12px;
+    padding: 18px 12px;
+    text-align: center;
+    box-shadow: 0 1px 2px rgba(0,0,0,.03);
+}
+
+.stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.stat-label {
+    margin-top: 4px;
+    font-size: .85rem;
+    color: #6b7280;
+}
+
+/* Color custom para marcas */
+.text-indigo {
+    color: #6366f1;
+}
+
+/* Responsive */
+@media (max-width: 992px) {
+    .productos-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 576px) {
+    .productos-stats {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+.pagination .page-link {
+    border-radius: 6px;
+    min-width: 34px;
+    text-align: center;
+}
+
+.pagination .page-item.active .page-link {
+    font-weight: 600;
+}
+
+.btn.btn-light {
+    border: 1px solid #e5ebf3;
+    background: #f8fafc;
+}
+
+.color-swatch {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    border-radius: 6px;
+    border: 1px solid rgba(0,0,0,.12);
+    box-shadow: 0 1px 2px rgba(0,0,0,.06);
+    vertical-align: middle;
+}
+.badge-color {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .2rem .5rem;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: .78rem;
+    border: 1px solid var(--badge);
+    color: var(--badge);
+    background: transparent;
+}
+
+.badge-dot {
+    width: .55rem;
+    height: .55rem;
+    border-radius: 999px;
+    background: var(--badge);
+    display: inline-block;
+}
+
+
+
+/*------------locales---------------------+
+
+
+
+
+
+/* ===============================
+   LOCALES – Tabla elegante
+   =============================== */
+
+.locales-card {
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.locales-card-header {
+    border-bottom: 1px solid rgba(0, 0, 0, .06);
+}
+
+.locales-card-footer {
+    border-top: 1px solid rgba(0, 0, 0, .06);
+}
+
+.locales-pill {
+    font-weight: 600;
+    letter-spacing: .2px;
+}
+
+/* ---------- Tabla ---------- */
+
+.locales-table {
+    --bs-table-bg: #fff;
+}
+
+.locales-thead th {
+    font-size: .74rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    border-bottom: 1px solid rgba(0, 0, 0, .08) !important;
+    padding-top: .9rem;
+    padding-bottom: .9rem;
+    background: linear-gradient( to bottom, rgba(0, 0, 0, .025), rgba(0, 0, 0, 0) );
+}
+
+.locales-row td {
+    padding-top: .95rem;
+    padding-bottom: .95rem;
+    border-top: 1px solid rgba(0, 0, 0, .06);
+}
+
+.locales-row:hover {
+    background: rgba(13, 110, 253, .035);
+}
+
+/* ---------- Indicador estado ---------- */
+
+.locales-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    display: inline-block;
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, .03);
+}
+
+.dot-ok {
+    background: rgba(25, 135, 84, .9);
+}
+
+.dot-off {
+    background: rgba(108, 117, 125, .9);
+}
+
+/* ---------- Acciones ---------- */
+
+.locales-actions .btn {
+    border-radius: 999px;
+    padding-left: .55rem;
+    padding-right: .55rem;
+}
+
+    .locales-actions .btn:focus {
+        box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .15);
+    }
+
+/* ---------- Paginación ---------- */
+
+.locales-pagination .page-link {
+    border-radius: 999px;
+    margin-left: .15rem;
+    margin-right: .15rem;
+    border-color: rgba(0, 0, 0, .10);
+}
+
+.locales-pagination .page-item.active .page-link {
+    font-weight: 700;
+}
+
+
+
+
+/* ===============================
+   MODALES – Estilo admin elegante
+   =============================== */
+
+.modal-content {
+    border-radius: 16px;
+    border: 0;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .12), 0 2px 8px rgba(0, 0, 0, .08);
+}
+
+/* ---------- Header ---------- */
+
+.modal-header {
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid rgba(0, 0, 0, .06);
+}
+
+.modal-title {
+    font-weight: 600;
+    letter-spacing: .2px;
+}
+
+.modal-header .btn-close {
+    opacity: .6;
+}
+
+    .modal-header .btn-close:hover {
+        opacity: 1;
+    }
+
+/* ---------- Body ---------- */
+
+.modal-body {
+    padding: 1.5rem;
+}
+
+    .modal-body .form-label {
+        font-size: .85rem;
+        font-weight: 600;
+        margin-bottom: .25rem;
+    }
+
+    .modal-body .form-control {
+        border-radius: 10px;
+    }
+
+        .modal-body .form-control:focus {
+            box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .15);
+        }
+
+    .modal-body .form-text {
+        font-size: .8rem;
+        color: rgba(0, 0, 0, .55);
+    }
+
+    .modal-body hr {
+        border-color: rgba(0, 0, 0, .08);
+    }
+
+/* ---------- Footer ---------- */
+
+.modal-footer {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid rgba(0, 0, 0, .06);
+}
+
+    .modal-footer .btn {
+        border-radius: 999px;
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+    }
+
+/* ---------- Variante peligro (Eliminar) ---------- */
+
+#modalEliminarLocal .modal-title {
+    color: #dc3545;
+}
+
+#modalEliminarLocal .modal-content {
+    border-left: 5px solid rgba(220, 53, 69, .6);
+}
+
+
+
+
+
+
+/* ===============================
+   CLIENTES – Estilo admin elegante
+   =============================== */
+
+/* ===============================
+   ACCIONES CIRCULARES (TABLAS)
+   =============================== */
+
+.acciones-circle {
+    display: inline-flex;
+    gap: 8px;
+}
+
+.btn-accion {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,0,0,.15);
+    background: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    transition: all .15s ease-in-out;
+    font-size: 14px;
+}
+
+    /* Hover general */
+    .btn-accion:hover {
+        background: rgba(0,0,0,.04);
+        transform: translateY(-1px);
+    }
+
+    /* Focus accesible */
+    .btn-accion:focus {
+        outline: none;
+        box-shadow: 0 0 0 .2rem rgba(13,110,253,.15);
+    }
+
+    /* ---------- Variantes ---------- */
+
+    .btn-accion.editar {
+        color: #0d6efd;
+    }
+
+        .btn-accion.editar:hover {
+            background: rgba(13,110,253,.1);
+            border-color: rgba(13,110,253,.4);
+        }
+
+    .btn-accion.toggle {
+        color: #0dcaf0;
+    }
+
+        .btn-accion.toggle:hover {
+            background: rgba(13,202,240,.15);
+            border-color: rgba(13,202,240,.4);
+        }
+
+    .btn-accion.eliminar {
+        color: #dc3545;
+    }
+
+        .btn-accion.eliminar:hover {
+            background: rgba(220,53,69,.12);
+            border-color: rgba(220,53,69,.4);
+        }
+
+
+
+
+
+/* =========================
+   Botón estado venta
+========================= */
+
+.btn-estado {
+    border-radius: 8px;
+    padding: 4px 8px;
+    transition: all .15s ease-in-out;
+    font-size: 14px;
+}
+
+/* Confirmada ? botón rojo suave */
+.estado-confirmada {
+    background-color: #fff;
+    border: 1px solid #dc3545;
+    color: #dc3545;
+}
+
+    .estado-confirmada:hover {
+        background-color: #dc3545;
+        color: #fff;
+    }
+
+/* Anulada ? botón verde suave */
+.estado-anulada {
+    background-color: #fff;
+    border: 1px solid #198754;
+    color: #198754;
+}
+
+    .estado-anulada:hover {
+        background-color: #198754;
+        color: #fff;
+    }

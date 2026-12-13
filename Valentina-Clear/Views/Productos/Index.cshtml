@@ -1,0 +1,42 @@
+﻿@model Valentina_Clear.ViewModels.Productos.ProductosIndexVM
+
+@{
+    ViewData["Title"] = "Productos";
+}
+@* @if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+} *@
+
+<div class="page-container">
+
+    @await Html.PartialAsync("Index/_ProductosHeader", Model)
+    @await Html.PartialAsync("Index/_ProductosStats", Model)
+
+    @await Html.PartialAsync("Index/_ProductosFilters", Model)
+    @await Html.PartialAsync("Index/_ProductosTabs", Model)
+
+    @if (Model.IsTab("categorias"))
+    {
+        @await Html.PartialAsync("Index/_TabCategorias", Model)
+    }
+    else if (Model.IsTab("marcas"))
+    {
+        @await Html.PartialAsync("Index/_TabMarcas", Model)
+    }
+    else if (Model.IsTab("base"))
+    {
+        @await Html.PartialAsync("Index/_TabBase", Model)
+    }
+    else
+    {
+        @await Html.PartialAsync("Index/_TabSkus", Model)
+    }
+
+    @await Html.PartialAsync("Index/_ProductosModals", Model)
+
+</div>

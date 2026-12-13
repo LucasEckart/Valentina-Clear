@@ -1,0 +1,91 @@
+﻿@model Valentina_Clear.ViewModels.Account.LoginVM
+@{
+    ViewData["Title"] = "Login";
+    Layout = "_LayoutAuth";
+}
+
+<style>
+    body {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+    }
+
+    .login-card {
+        border: none;
+        border-radius: 16px;
+    }
+
+        .login-card .card-body {
+            padding: 2.5rem;
+        }
+
+    .login-logo {
+        font-size: 40px;
+    }
+
+    .form-control {
+        border-radius: 10px;
+        padding: 10px 14px;
+    }
+
+    .btn-login {
+        border-radius: 10px;
+        padding: 10px;
+        font-weight: 600;
+        transition: 0.2s ease-in-out;
+    }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+</style>
+
+<div class="d-flex align-items-center justify-content-center vh-100">
+    <div class="card shadow-lg login-card" style="width: 420px;">
+        <div class="card-body">
+
+            <div class="text-center mb-4">
+                <div class="login-logo">🔐</div>
+                <h4 class="fw-bold mt-2">Bienvenido</h4>
+                <div class="text-muted small">Accedé con tu usuario del local</div>
+            </div>
+
+            <form asp-action="Login" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="ReturnUrl" />
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" asp-for="UserNameOrEmail"></label>
+                    <input class="form-control" asp-for="UserNameOrEmail" autocomplete="username" placeholder="Usuario o Email" />
+                    <span class="text-danger small" asp-validation-for="UserNameOrEmail"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" asp-for="Password"></label>
+                    <input class="form-control" asp-for="Password" autocomplete="current-password" placeholder="Contraseña" />
+                    <span class="text-danger small" asp-validation-for="Password"></span>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="form-check">
+                        <input class="form-check-input" asp-for="RememberMe" />
+                        <label class="form-check-label" asp-for="RememberMe">Recordarme</label>
+                    </div>
+                </div>
+
+                <div class="text-danger small mb-3">
+                    @Html.ValidationSummary(false)
+                </div>
+
+                <button class="btn btn-dark w-100 btn-login" type="submit">
+                    Ingresar
+                </button>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

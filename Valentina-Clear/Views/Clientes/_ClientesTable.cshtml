@@ -1,0 +1,150 @@
+﻿@model Valentina_Clear.ViewModels.Clientes.ClientesTableVM
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr class="text-uppercase small text-muted">
+                        <th style="width:120px;">Código</th>
+                        <th style="min-width:240px;">Cliente</th>
+                        <th style="width:160px;">Celular</th>
+                        <th>Email</th>
+                        <th style="width:140px;">Estado</th>
+                        <th class="text-end" style="width:260px;">Acciones</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (Model.Items == null || Model.Items.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">
+                                No hay clientes para mostrar.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var c in Model.Items)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@c.NumeroCliente</td>
+
+                                <td>
+                                    <div class="fw-semibold">@c.Apellido, @c.Nombre</div>
+                                    <div class="text-muted small">
+                                        Alta: @Valentina_Clear.Infrastructure.Fechas.ALocal(c.FechaAlta).ToString("dd/MM/yyyy")
+                                    </div>
+                                </td>
+
+                                <td>@(string.IsNullOrWhiteSpace(c.Celular) ? "-" : c.Celular)</td>
+
+                                <td class="text-muted">
+                                    @(string.IsNullOrWhiteSpace(c.Email) ? "-" : c.Email)
+                                </td>
+
+                                <td>
+                                    <span class="badge rounded-pill @(c.Activo ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">
+                                        @(c.Activo ? "Activo" : "Inactivo")
+                                    </span>
+                                </td>
+
+                                <td class="text-end">
+                                    <div class="acciones-circle">
+                                        <button type="button"
+                                                class="btn-accion editar"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalClienteEdit"
+                                                data-id="@c.Id"
+                                                data-nombre="@c.Nombre"
+                                                data-apellido="@c.Apellido"
+                                                data-email="@c.Email"
+                                                data-celular="@c.Celular"
+                                                data-numero="@c.NumeroCliente"
+                                                title="Editar">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+
+                                        <button type="button"
+                                                class="btn-accion toggle btn-cli-toggle"
+                                                data-id="@c.Id"
+                                                title="@(c.Activo ? "Desactivar" : "Activar")">
+                                            <i class="bi bi-arrow-repeat"></i>
+                                        </button>
+                                        <button type="button"
+                                                class="btn-accion eliminar btn-cli-delete"
+                                                data-id="@c.Id"
+                                                data-nombre="@c.Nombre @c.Apellido"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalClienteDelete"
+                                                title="Eliminar">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+
+
+                                    </div>
+                                </td>
+
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if (Model.Pager != null && Model.Pager.TotalPages > 1)
+    {
+        var p = Model.Pager;
+
+        <div class="card-footer bg-white d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div class="text-muted small">
+                Mostrando @p.StartItem–@p.EndItem de @p.TotalItems
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <!-- Anterior -->
+                <button type="button"
+                        class="btn btn-sm btn-light clientes-page"
+                        data-page="@(p.Page - 1)"
+                        @(p.HasPrev ? null : "disabled")>
+                    <i class="bi bi-chevron-left"></i>
+                    <span class="ms-1">Anterior</span>
+                </button>
+
+                <!-- Números -->
+                <nav aria-label="Paginación clientes">
+                    <ul class="pagination pagination-sm mb-0">
+                        @{
+                            var start = Math.Max(1, p.Page - 2);
+                            var end = Math.Min(p.TotalPages, p.Page + 2);
+                        }
+
+                        @for (int i = start; i <= end; i++)
+                        {
+                            <li class="page-item @(i == p.Page ? "active" : "")">
+                                <button type="button"
+                                        class="page-link clientes-page"
+                                        data-page="@i">
+                                    @i
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                </nav>
+
+                <!-- Siguiente -->
+                <button type="button"
+                        class="btn btn-sm btn-light clientes-page"
+                        data-page="@(p.Page + 1)"
+                        @(p.HasNext ? null : "disabled")>
+                    <span class="me-1">Siguiente</span>
+                    <i class="bi bi-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+    
+
+    }
+</div>

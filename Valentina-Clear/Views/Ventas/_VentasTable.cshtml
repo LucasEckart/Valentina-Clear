@@ -1,0 +1,115 @@
+﻿@model Valentina_Clear.ViewModels.Ventas.VentasTableVM
+@using Valentina_Clear.Models.Enums
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Fecha/Hora</th>
+                        <th>N° Venta</th>
+                        <th class="text-center">Items</th>
+                        <th class="text-end">Total</th>
+                        <th>Tipo</th>
+                        <th>Pago</th>
+                        <th>Cliente</th>
+                        <th>Estado</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="9" class="text-center text-muted py-4">
+                                No hay ventas para los filtros seleccionados.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var v in Model.Items)
+                        {
+                            <tr>
+                                <td class="text-muted">@Valentina_Clear.Infrastructure.Fechas.ALocal(v.FechaHora).ToString("dd/MM/yyyy HH:mm")</td>
+                                <td class="fw-semibold">#@v.Numero</td>
+                                <td class="text-center">@v.ItemsCount</td>
+                                <td class="text-end fw-semibold">$@v.Total</td>
+                                <td>@v.TipoVenta</td>
+                                <td>@v.MedioPago</td>
+                                <td>@(v.ClienteDisplay ?? "-")</td>
+                                <td>
+                                    @if (v.EstadoVenta == EstadoVenta.Confirmada)
+                                    {
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle">Confirmada</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Anulada</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <button class="btn btn-sm btn-outline-secondary me-1"
+                                            type="button"
+                                            data-venta-detalle="@v.Id">
+                                        👁
+                                    </button>
+                                    <button type="button"
+                                            class="btn btn-sm btn-estado @(v.EstadoVenta == EstadoVenta.Confirmada ? "estado-confirmada" : "estado-anulada")"
+                                            data-toggle-estado="@v.Id"
+                                            title="@(v.EstadoVenta == EstadoVenta.Confirmada ? "Anular venta" : "Reactivar venta")">
+
+                                        @if (v.EstadoVenta == EstadoVenta.Confirmada)
+                                        {
+                                            <span>⛔</span>
+                                        }
+                                        else
+                                        {
+                                            <span>↺</span>
+                                        }
+                                    </button>
+
+
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="p-3 d-flex justify-content-between align-items-center">
+            <div class="text-muted small">
+                @if (Model.TotalResultados == 0)
+                {
+                    <span>Mostrando 0 de 0</span>
+                }
+                else
+                {
+                    var desde = (Model.Pager.Page - 1) * Model.Pager.PageSize + 1;
+                    var hasta = Math.Min(Model.Pager.Page * Model.Pager.PageSize, Model.TotalResultados);
+                    <span>Mostrando @desde - @hasta de @Model.TotalResultados</span>
+                }
+            </div>
+
+            <div class="d-flex gap-1 flex-wrap">
+                @for (int p = 1; p <= Model.Pager.TotalPages; p++)
+                {
+                    var cls = p == Model.Pager.Page ? "btn-primary" : "btn-outline-primary";
+                    <button class="btn btn-sm @cls" type="button" data-page="@p">@p</button>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('#ventasTableWrap [data-page]').forEach(btn => {
+        btn.addEventListener('click', () => ventas.refreshTable(parseInt(btn.dataset.page)));
+    });
+
+    document.querySelectorAll('#ventasTableWrap [data-venta-detalle]').forEach(btn => {
+        btn.addEventListener('click', () => ventas.openDetalle(btn.dataset.ventaDetalle));
+    });
+</script>

@@ -1,0 +1,67 @@
+﻿@model Valentina_Clear.ViewModels.Productos.ProductosIndexVM
+
+@{
+    // helper para conservar filtros al cambiar de tab
+    object RouteFor(string tab) => new
+    {
+        tab,
+        q = Model.Filtros?.Q,
+        categoriaId = Model.Filtros?.CategoriaId,
+        marcaId = Model.Filtros?.MarcaId
+    };
+}
+
+<div class="productos-tabs">
+    <ul class="nav nav-pills gap-2">
+        <li class="nav-item">
+            <a class="nav-link @(Model.IsTab("skus") ? "active" : "")"
+               asp-controller="Productos"
+               asp-action="Index"
+               asp-route-tab="skus"
+               asp-route-q="@Model.Filtros?.Q"
+               asp-route-categoriaId="@Model.Filtros?.CategoriaId"
+               asp-route-marcaId="@Model.Filtros?.MarcaId">
+                <i class="bi bi-upc-scan me-1"></i> SKUs (Variantes)
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link @(Model.IsTab("base") ? "active" : "")"
+               asp-controller="Productos"
+               asp-action="Index"
+               asp-route-tab="base"
+               asp-route-q="@Model.Filtros?.Q"
+               asp-route-categoriaId="@Model.Filtros?.CategoriaId"
+               asp-route-marcaId="@Model.Filtros?.MarcaId">
+                <i class="bi bi-box me-1"></i> Productos base
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link @(Model.IsTab("categorias") ? "active" : "")"
+               asp-controller="Productos"
+               asp-action="Index"
+               asp-route-tab="categorias"
+               asp-route-q="@Model.Filtros?.Q"
+               asp-route-categoriaId="@Model.Filtros?.CategoriaId"
+               asp-route-marcaId="@Model.Filtros?.MarcaId">
+                <i class="bi bi-tags me-1"></i> Categorías
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link @(Model.IsTab("marcas") ? "active" : "")"
+               asp-controller="Productos"
+               asp-action="Index"
+               asp-route-tab="marcas"
+               asp-route-q="@Model.Filtros?.Q"
+               asp-route-categoriaId="@Model.Filtros?.CategoriaId"
+               asp-route-marcaId="@Model.Filtros?.MarcaId">
+                <i class="bi bi-bookmark me-1"></i> Marcas
+            </a>
+        </li>
+    </ul>
+
+</div>
+
+

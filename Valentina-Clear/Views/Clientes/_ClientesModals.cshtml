@@ -1,0 +1,134 @@
+﻿@model Valentina_Clear.ViewModels.Clientes.ClientesIndexVM
+
+
+<!-- CREATE -->
+<div class="modal fade" id="modalClienteCreate" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Nuevo cliente</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <form id="formClienteCreate" asp-controller="Clientes" asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="modal-body">
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label">Nombre</label>
+                            <input class="form-control" name="Nombre" required maxlength="60" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Apellido</label>
+                            <input class="form-control" name="Apellido" required maxlength="60" />
+                        </div>
+                    </div>
+
+                    <div class="mt-2">
+                        <label class="form-label">Email (opcional)</label>
+                        <input class="form-control" name="Email" maxlength="120" />
+                    </div>
+
+                    <div class="mt-2">
+                        <label class="form-label">Celular</label>
+                        <input class="form-control" id="cliCreateCelular" name="Celular" maxlength="30" placeholder="Ej: 1155551234" required />
+                        <div class="text-muted small mt-1">El código se autogenera con los últimos 4 dígitos del celular.</div>
+                    </div>
+
+                    <div class="mt-2">
+                        <label class="form-label">Código de cliente</label>
+                        <div class="d-flex gap-2">
+                            <input class="form-control" id="cliCreateNumero" name="NumeroCliente" required maxlength="20" readonly tabindex="-1" />
+                        </div>
+                        <div class="text-muted small mt-1">Si no hay celular, podés generar un código automático.</div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- EDIT (si ya lo tenías, agregá Celular + NumeroCliente igual) -->
+<div class="modal fade" id="modalClienteEdit" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Editar cliente</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <form id="formClienteEdit" asp-controller="Clientes" asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="cliEditId" name="Id" />
+
+                <div class="modal-body">
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label">Nombre</label>
+                            <input class="form-control" id="cliEditNombre" name="Nombre" required maxlength="60" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Apellido</label>
+                            <input class="form-control" id="cliEditApellido" name="Apellido" required maxlength="60" />
+                        </div>
+                    </div>
+
+                    <div class="mt-2">
+                        <label class="form-label">Email</label>
+                        <input class="form-control" id="cliEditEmail" name="Email" maxlength="120" />
+                    </div>
+
+                    <div class="mt-2">
+                        <label class="form-label">Celular</label>
+                        <input class="form-control" id="cliEditCelular" name="Celular" maxlength="30" required />
+                    </div>
+
+                    <div class="mt-2">
+                        <label class="form-label">Código de cliente</label>
+                        <input class="form-control" id="cliEditNumero" name="NumeroCliente" required maxlength="20" readonly tabindex="-1" />
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ✅ Modal Confirmar Eliminación -->
+<div class="modal fade" id="modalClienteDelete" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Eliminar cliente</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="mb-2">
+                    ¿Seguro que querés eliminar a <strong id="cliDeleteNombre">este cliente</strong>?
+                </div>
+                <div class="text-muted small">
+                    Si el cliente tiene ventas asociadas, no se va a poder eliminar.
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Cancelar</button>
+
+                <button id="btnClienteDeleteConfirm" class="btn btn-danger" type="button">
+                    <span class="me-1">🗑</span> Eliminar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

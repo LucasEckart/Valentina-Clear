@@ -1,0 +1,139 @@
+﻿@model Valentina_Clear.ViewModels.Ventas.NuevaVentaVM
+
+<div class="modal fade" id="modalNuevaVenta" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title mb-0">Nueva venta</h5>
+                    <div class="text-muted small">Cargá los ítems y confirmá.</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <!-- =======================
+                     CONFIGURACIÓN (arriba)
+                ======================== -->
+                <div class="card border-0 bg-light-subtle mb-3">
+                    <div class="card-body p-3">
+                        <div class="row g-2 align-items-end">
+
+                            <div class="col-md-4">
+                                <label class="form-label mb-1">Tipo de venta</label>
+                                <select class="form-select" id="tipoVenta">
+                                    @foreach (var t in Model.TiposVenta)
+                                    {
+                                        <option value="@t.Value" selected="@(t.Selected)">@t.Text</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label mb-1">Medio de pago *</label>
+                                <select class="form-select" id="medioPago">
+                                    @foreach (var m in Model.MediosPago)
+                                    {
+                                        <option value="@m.Value" selected="@(m.Selected)">@m.Text</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="col-md-4 position-relative">
+                                <label class="form-label mb-1">Cliente (opcional)</label>
+                                <input type="text"
+                                       class="form-control"
+                                       id="clienteSearch"
+                                       placeholder="Código, nombre o apellido..."
+                                       autocomplete="off" />
+                                <div id="clienteResults"
+                                     class="list-group position-absolute w-100 shadow-sm"
+                                     style="z-index: 2000;"></div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- =======================
+                     ITEMS
+                ======================== -->
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <h6 class="mb-0">Items</h6>
+                    <span class="text-muted small">Agregá con 1 y ajustá cantidad/precio en la grilla.</span>
+                </div>
+
+                <div class="row g-2 align-items-end mb-3">
+                    <div class="col-md-11 position-relative">
+                        <label class="form-label mb-1">Buscar producto</label>
+                        <input type="text"
+                               class="form-control"
+                               id="skuSearch"
+                               placeholder="Código, nombre, marca, barra..."
+                               autocomplete="off" />
+                        <div id="skuResults"
+                             class="list-group position-absolute w-100 shadow-sm"
+                             style="z-index: 2000;"></div>
+
+                        <!-- Mantengo este input porque tu JS lo usa.
+                             Lo dejamos oculto con valor 1 -->
+                        <input type="number" id="skuCantidad" value="1" min="1" step="1" class="d-none" />
+                    </div>
+
+                    <div class="col-md-1 d-grid">
+                        <button type="button" class="btn btn-primary" id="btnAgregar" title="Agregar">
+                            <span class="fw-bold">+</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-responsive mb-2">
+                    <table class="table table-sm align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="min-width: 320px;">Producto</th>
+                                <th class="text-center" style="width: 120px;">Cant</th>
+                                <th class="text-end" style="width: 170px;">P.Unit</th>
+                                <th class="text-end" style="width: 140px;">Subt</th>
+                                <th style="width: 70px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemsBody"></tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="3" class="text-end fw-bold">TOTAL</td>
+                                <td class="text-end fw-bold" id="ventaTotal">$0,00</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <!-- =======================
+                     NOTA
+                ======================== -->
+                <div class="mb-2">
+                    <label class="form-label mb-1">Nota (opcional)</label>
+                    <textarea class="form-control" id="nota" rows="2" placeholder="Aclaraciones, envío, etc."></textarea>
+                </div>
+
+                <form id="antiForgeryForm">
+                    @Html.AntiForgeryToken()
+                </form>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    Cancelar
+                </button>
+
+                <button type="button" class="btn btn-success" id="btnConfirmar" disabled>
+                    Confirmar venta
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
