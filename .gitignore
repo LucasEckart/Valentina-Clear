@@ -20,3 +20,19 @@ rad.json
 *.flf
 #Test results file
 TestResults.xml
+# Visual Studio
+.vs/
+
+# .NET build output
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+*.rsuser
+TestResults/
+*.log
+
+# Local secrets / settings
+appsettings.*.local.json
