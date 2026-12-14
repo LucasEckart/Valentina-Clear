@@ -1,6 +1,6 @@
-﻿namespace Valentina_Clear.ViewModels.Ventas
+namespace Valentina_Clear.ViewModels.Ventas
 {
-    public class ProductoSkuPickVM
+    public class ProductoPickVM
     {
         public int Id { get; set; }
 

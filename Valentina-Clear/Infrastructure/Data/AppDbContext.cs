@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Valentina_Clear.Infrastructure.Identity;
 using Valentina_Clear.Models.Entidades;
@@ -15,8 +15,7 @@ namespace Valentina_Clear.Infrastructure.Data
 
         public DbSet<Categoria> Categorias => Set<Categoria>();
         public DbSet<Marca> Marcas => Set<Marca>();
-        public DbSet<ProductoBase> ProductosBase => Set<ProductoBase>();
-        public DbSet<ProductoSku> ProductosSku => Set<ProductoSku>();
+        public DbSet<Producto> Productos => Set<Producto>();
 
         public DbSet<TipoVenta> TiposVenta => Set<TipoVenta>();
         public DbSet<MedioPago> MediosPago => Set<MedioPago>();
@@ -94,35 +93,24 @@ namespace Valentina_Clear.Infrastructure.Data
             });
 
             // ============================
-            // ProductoBase -> Categoria
+            // Producto (F-10) -> Categoria / Marca
             // ============================
-            modelBuilder.Entity<ProductoBase>(e =>
+            modelBuilder.Entity<Producto>(e =>
             {
                 e.HasOne(p => p.Categoria)
-                 .WithMany(c => c.ProductosBase)
+                 .WithMany(c => c.Productos)
                  .HasForeignKey(p => p.CategoriaId)
                  .OnDelete(DeleteBehavior.Restrict);
 
+                e.HasOne(p => p.Marca)
+                 .WithMany(m => m.Productos)
+                 .HasForeignKey(p => p.MarcaId)
+                 .OnDelete(DeleteBehavior.Restrict);
+
                 e.HasIndex(p => p.Nombre);
-            });
 
-            // ============================
-            // ProductoSku -> ProductoBase / Marca
-            // ============================
-            modelBuilder.Entity<ProductoSku>(e =>
-            {
-                e.HasOne(s => s.ProductoBase)
-                 .WithMany(p => p.Skus)
-                 .HasForeignKey(s => s.ProductoBaseId)
-                 .OnDelete(DeleteBehavior.Restrict);
-
-                e.HasOne(s => s.Marca)
-                 .WithMany(m => m.Skus)
-                 .HasForeignKey(s => s.MarcaId)
-                 .OnDelete(DeleteBehavior.Restrict);
-
-                e.HasIndex(s => s.CodigoBarra);
-
+                // Dos productos no pueden tener el mismo código de barras (los NULL no chocan).
+                e.HasIndex(p => p.CodigoBarra).IsUnique();
             });
 
             // ============================
@@ -201,7 +189,7 @@ namespace Valentina_Clear.Infrastructure.Data
             });
 
             // ============================
-            // VentaItem -> Venta / ProductoSku
+            // VentaItem -> Venta / Producto
             // ============================
             modelBuilder.Entity<VentaItem>(e =>
             {
@@ -210,14 +198,13 @@ namespace Valentina_Clear.Infrastructure.Data
                  .HasForeignKey(i => i.VentaId)
                  .OnDelete(DeleteBehavior.Cascade);
 
-                e.HasOne(i => i.ProductoSku)
-                 .WithMany(s => s.VentaItems)
-                 .HasForeignKey(i => i.ProductoSkuId)
+                e.HasOne(i => i.Producto)
+                 .WithMany(p => p.VentaItems)
+                 .HasForeignKey(i => i.ProductoId)
                  .OnDelete(DeleteBehavior.Restrict);
 
-                // Si querés evitar duplicados del mismo SKU en la misma venta a nivel DB:
-                // (opcional, recomendado si tu lógica suma cantidad)
-                e.HasIndex(i => new { i.VentaId, i.ProductoSkuId }).IsUnique();
+                // Un producto aparece una sola vez por venta (la venta suma cantidades).
+                e.HasIndex(i => new { i.VentaId, i.ProductoId }).IsUnique();
 
                 // Centralizamos decimales (aunque ya tenés attributes)
                 e.Property(i => i.PrecioUnitario).HasColumnType("decimal(18,2)");

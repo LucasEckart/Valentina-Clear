@@ -15,7 +15,7 @@ namespace Valentina_Clear.Application.Servicios.Ventas
         // ====== MODAL NUEVA VENTA ======
         Task<NuevaVentaVM> BuildNuevaVentaAsync(int localId);
 
-        Task<List<ProductoSkuPickVM>> BuscarSkusAsync(int localId, string term, int take = 20);
+        Task<List<ProductoPickVM>> BuscarProductosAsync(int localId, string term, int take = 20);
         Task<List<ClientePickVM>> BuscarClientesAsync(int localId, string term, int take = 20);
 
         Task<int> ConfirmarAsync(int localId, string usuarioId, ConfirmarVentaVM form);

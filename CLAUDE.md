@@ -43,7 +43,7 @@ Una fase no está cerrada hasta completar todos los pasos, en este orden:
 
 - Login con dos perfiles; todos los usuarios, la dueña incluida, trabajan en el local único. La dueña administra usuarios (alta, edición, activar/desactivar; nunca se borran ni puede quedar sin dueña activa).
 - Locales: la pantalla existe pero está oculta (sin entrada en el menú) mientras haya un solo local.
-- Catálogo: Categoría → Producto base → Presentación (en el código, `ProductoSku`: marca + tamaño, por ejemplo "Lavandina Ayudín 1 L"), con código de barras opcional y precio de venta. La marca es una lista aparte que se combina en la presentación. En pantalla nunca se dice "SKU". **Va a cambiar en la fase 0** a un solo nivel de producto (F-10, D-27).
+- Catálogo (F-10): un solo nivel de **producto**, que es lo que se vende ("Suavizante Vivere 900 ml"; entidad `Producto`). Categoría obligatoria; marca y tamaño opcionales; código de barras opcional y único; precio de venta. Se carga en un solo formulario: la categoría y la marca se eligen de una lista o se escriben nuevas y se crean al guardar. Un nombre repetido se avisa, no se bloquea. En pantalla nunca se dice "producto base", "presentación" ni "SKU".
 - Clientes: número, nombre, apellido, celular, email y notas.
 - Ventas: número correlativo por local (atómico con `ON CONFLICT ... RETURNING`), cliente opcional, tipo (En local / Envío), un medio de pago (Efectivo, Transferencia, Débito, Crédito, QR), anulación (sin borrar), listado con filtros y KPIs. El precio se congela en cada `VentaItem`. Cada venta registra qué usuario la hizo (F-02).
 - **No tiene:** stock, costos, caja, historial de cambios, reportes ni compras.

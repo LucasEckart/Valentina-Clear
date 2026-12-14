@@ -1,11 +1,11 @@
-﻿@model Valentina_Clear.ViewModels.Productos.ProductosIndexVM
+@model Valentina_Clear.ViewModels.Productos.ProductosIndexVM
 
 @{
-    var tab = (Model.Tab ?? "skus").ToLowerInvariant();
+    var tab = (Model.Tab ?? "productos").ToLowerInvariant();
 
     // Qué filtros aplican según tab
-    var usaCategoria = tab == "skus" || tab == "base";
-    var usaMarca = tab == "skus";
+    var usaCategoria = tab == "productos";
+    var usaMarca = tab == "productos";
 }
 
 <div class="filter-card mb-3">
@@ -28,7 +28,7 @@
                        class="form-control"
                        name="q"
                        value="@Model.Filtros?.Q"
-                       placeholder="Nombre, código de barra..."
+                       placeholder="Nombre o código de barras..."
                        autocomplete="off" />
             </div>
         </div>

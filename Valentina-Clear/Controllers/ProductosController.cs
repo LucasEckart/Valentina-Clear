@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Valentina_Clear.Application.Servicios.Productos;
 using Valentina_Clear.ViewModels.Productos;
@@ -22,5 +22,35 @@ namespace Valentina_Clear.Controllers
             ViewData["Title"] = "Productos";
             return View(vm);
         }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(
+            string? nombre, string? categoria, string? marca, decimal? tamanoCantidad, string? tamanoUnidad,
+            string? codigoBarra, decimal? precioVenta)
+        {
+            await _service.CrearAsync(new ProductoDatos(nombre, categoria, marca, tamanoCantidad, tamanoUnidad, codigoBarra, precioVenta));
+            return this.VolverAProductos("productos", "Producto creado.");
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(
+            int id, string? nombre, string? categoria, string? marca, decimal? tamanoCantidad, string? tamanoUnidad,
+            string? codigoBarra, decimal? precioVenta)
+        {
+            await _service.EditarAsync(id, new ProductoDatos(nombre, categoria, marca, tamanoCantidad, tamanoUnidad, codigoBarra, precioVenta));
+            return this.VolverAProductos("productos", "Producto actualizado.");
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> ToggleActivo(int id)
+        {
+            var activo = await _service.AlternarActivoAsync(id);
+            return this.VolverAProductos("productos", activo ? "Producto activado." : "Producto desactivado.");
+        }
+
+        /// <summary>Aviso de nombre repetido, antes de guardar (F-10). No bloquea.</summary>
+        [HttpGet]
+        public async Task<IActionResult> NombreRepetido(string? nombre, int? id)
+            => Json(new { repetido = await _service.NombreRepetidoAsync(nombre, id) });
     }
 }

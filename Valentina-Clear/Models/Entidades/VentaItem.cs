@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Valentina_Clear.Models.Entidades
@@ -10,8 +10,8 @@ namespace Valentina_Clear.Models.Entidades
         public int VentaId { get; set; }
         public Venta Venta { get; set; } = null!;
 
-        public int ProductoSkuId { get; set; }
-        public ProductoSku ProductoSku { get; set; } = null!;
+        public int ProductoId { get; set; }
+        public Producto Producto { get; set; } = null!;
 
         [Range(0.0001, 999999)]
         public decimal Cantidad { get; set; }

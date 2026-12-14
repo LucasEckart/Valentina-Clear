@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Valentina_Clear.Controllers
 {
     /// <summary>
-    /// Los formularios de Productos (categorías, marcas, productos, presentaciones)
+    /// Los formularios de Productos (productos, categorías y marcas)
     /// vuelven siempre a la misma pestaña con un mensaje de éxito.
     /// Los errores de negocio los maneja ManejoErroresFilter.
     /// </summary>

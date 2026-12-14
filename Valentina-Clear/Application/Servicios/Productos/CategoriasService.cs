@@ -51,6 +51,26 @@ namespace Valentina_Clear.Application.Servicios.Productos
             return cat.Activa;
         }
 
+        public async Task<int> ObtenerOCrearAsync(string nombre)
+        {
+            var n = Texto.Obligatorio(nombre, "El nombre de la categoría es obligatorio.");
+            var patron = Busqueda.Igual(n);
+
+            var existente = await _db.Categorias
+                .Where(x => EF.Functions.ILike(EF.Functions.Unaccent(x.Nombre), patron))
+                .Select(x => (int?)x.Id)
+                .FirstOrDefaultAsync();
+            if (existente.HasValue) return existente.Value;
+
+            if (n.Length > 60)
+                throw new ReglaNegocioException("El nombre de la categoría puede tener hasta 60 letras.");
+
+            var nueva = new Categoria { Nombre = n, Activa = true };
+            _db.Categorias.Add(nueva);
+            await _db.SaveChangesAsync();
+            return nueva.Id;
+        }
+
         private async Task<Categoria> BuscarAsync(int id)
             => await _db.Categorias.FirstOrDefaultAsync(c => c.Id == id)
                ?? throw new ReglaNegocioException("La categoría no existe.");

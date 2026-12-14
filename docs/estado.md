@@ -8,9 +8,9 @@
 
 ## Fase actual
 
-**Ninguna fase iniciada.** La especificación tiene el plan por fases definitivo (sección 8).
+**Fase 0 cerrada** (14/12/2026). Próxima: **fase 1 — Celular** (F-09). No se arranca hasta que el usuario lo pida.
 
-Próximo paso: arrancar la **fase 0, por la reorganización del código**. Antes conviene resolver los dos [A CONFIRMAR] de la checklist de cierre en `CLAUDE.md` (cuántos servicios y qué revisor).
+Pendientes de la dueña que siguen abiertos y bloquean fases futuras: el 8 (stock negativo, fase 4) y los 5, 6, 11 y 12 (sueltos, fase 5). El 10 (categoría o marca desactivadas al vender) quedó como estaba: al vender solo cuenta si el producto está activo.
 
 ---
 
@@ -18,7 +18,7 @@ Próximo paso: arrancar la **fase 0, por la reorganización del código**. Antes
 
 | Fase | Features | Estado | Entregable mostrado | Cerrada |
 |---|---|---|---|---|
-| 0 — Puesta al día | F-01, F-02, F-10 (+ reorganización y tests) | Pendiente | — | — |
+| 0 — Puesta al día | F-01, F-02, F-10 (+ reorganización y tests) | Cerrada | Sí: recorrido manual completo (`docs/fase-0-recorrido.md`, A a E) | 14/12/2026 |
 | 1 — Celular | F-09 | Pendiente | — | — |
 | 2 — Historial | F-03 | Pendiente | — | — |
 | 3 — Costos, precios y ganancia | F-04, F-08, F-05 | Pendiente | — | — |
@@ -72,6 +72,16 @@ _Vacío por ahora._
 | D-25 | La fase de stock se dividió en dos: 4 (envasados y reposición) y 5 (sueltos). | Lo de sueltos depende de respuestas de la dueña (bidones, litros, envasado). Separado, no bloquea el stock de envasados. | 14/12/2026 |
 | D-26 | Cada fase se cierra con la checklist de `CLAUDE.md`: compose sano, prueba manual, revisor, segunda pasada del revisor, actualizar este archivo y respaldo. | Definición del usuario. | 14/12/2026 |
 | D-27 | Catálogo simple (F-10): se elimina el producto base y cada producto es lo que se vende ("Lavandina Ayudín 1 L"). Categoría obligatoria; marca y tamaño opcionales; un solo formulario de carga, con alta de categoría o marca sin salir de él. Un nombre repetido genera un aviso, no un bloqueo; el código de barras no se puede repetir. Va en la fase 0. | El modelo de cuatro entidades es de catálogos grandes. Acá obligaba a hasta 4 pasos en 4 pantallas para cargar un producto, "producto" no significaba lo mismo para la dueña que para el sistema, y los sueltos exigían inventar una marca. Se hace ahora porque no hay datos reales (D-21) y las fases 3 a 5 cuelgan costo, stock e historial de esta entidad. | 14/12/2026 |
+| D-28 | Nunca se borra nada: se quitaron todos los borrados (categorías, marcas, productos, clientes, locales). Solo se activa y desactiva; las ventas se anulan. Un test lo controla (`NuncaBorrarTests`). | Regla de `CLAUDE.md` ("Nunca se borra nada de verdad") y decisión del usuario ante el hallazgo G-1 del revisor. Además el historial (fase 2) necesita que lo referenciado siga existiendo. | 14/12/2026 |
+| D-29 | La base del compose se publica en `127.0.0.1:5433`. | En Windows, el 5432 lo ocupa otro Postgres (instalado con scoop) que se cuelga; los tests no podían conectarse. | 14/12/2026 |
+| D-30 | La app expone `/salud` (responde 200 si llega a la base) y el compose le hace healthcheck. El paso 1 de la checklist pasa a "todos los servicios sanos" (hoy son dos: `db` y `app`). | Decisión del usuario: la checklist hablaba de cuatro servicios, pero el compose tiene dos. | 14/12/2026 |
+| D-31 | Los usuarios tienen pantalla propia, solo para el Admin. La pantalla de Locales ya no crea ni edita cuentas. | F-01. Antes la cuenta se creaba junto con el local. | 14/12/2026 |
+| D-32 | Todos los usuarios, incluida la dueña, trabajan en el local principal (el primer local activo). | F-01: el Admin puede vender. Antes no tenía local y la venta fallaba. | 14/12/2026 |
+| D-33 | "Siempre una dueña activa" se controla con un bloqueo de Postgres (`pg_advisory_xact_lock`) dentro de la transacción. | Hallazgo menor del revisor: dos desactivaciones simultáneas podían dejar el sistema sin dueña. | 14/12/2026 |
+| D-34 | La migración de F-10 convierte los datos: cada presentación pasa a ser un producto con el mismo Id y el nombre "producto base + marca + tamaño". | Así las ventas existentes siguen apuntando a su producto. D-21 permitía perderlos, pero conservarlos era barato. | 14/12/2026 |
+| D-35 | En el formulario de producto, la categoría y la marca se eligen de una lista o se escriben. Si el nombre ya existe (aunque esté desactivada), se usa esa; si no, se crea al guardar. El formulario avisa cuál de los dos casos es. | F-10: crear categoría o marca sin salir del formulario, sin generar duplicados. | 14/12/2026 |
+| D-36 | Nombre de producto repetido: aviso en vivo y también al tocar Guardar; el botón pasa a "Guardar igual". | D-27: un nombre repetido se avisa, no se bloquea. | 14/12/2026 |
+| D-37 | Una venta con un producto inactivo (o inexistente) se rechaza en el servidor, no solo en el buscador. | F-10: un producto inactivo no aparece al vender. Sin el control, la venta podía fallar con un error técnico. | 14/12/2026 |
 
 ---
 
@@ -118,3 +128,32 @@ _Vacío por ahora._
 ### 14/12/2026 — KPIs de Ventas
 
 - Al revisar el "ticket promedio" (total vendido ÷ cantidad de ventas confirmadas de hoy, en `VentasService.BuildKpisHoyAsync`) surgieron los pendientes 14 a 16 de la especificación: el nombre "Ticket promedio" es jerga, los KPIs no siguen el período filtrado (y eso afecta a F-05) y los montos salen sin formato `es-AR`.
+
+### 14/12/2026 — Fase 0 (cerrada)
+
+- Reorganización:
+  - Servicios para Productos y Usuarios; ningún controller usa `AppDbContext`.
+  - Una sola excepción de negocio (`ReglaNegocioException`) que `ManejoErroresFilter` convierte en mensaje. Se eliminó `ServiceResult`.
+  - Namespaces alineados con las carpetas.
+  - `site.js` partido en un archivo por pantalla; `_ProductosModals` partido.
+  - Proyecto `Valentina-Clear.Tests` con 27 tests de integración contra Postgres real.
+- F-01:
+  - Roles Admin y Usuario; el rol Moderador se migra a Usuario y se borra.
+  - Pantalla de Usuarios: alta, edición, contraseña, activar y desactivar; nunca queda sin dueña activa.
+  - El Admin vende. Locales queda oculta. Se agregó el botón Salir.
+- F-02: cada venta guarda el usuario que la hizo, que no se puede cambiar; columna "Vendió" en el listado y en el detalle.
+- F-10: catálogo de un solo nivel (`Producto`), formulario único, sugerencia de nombre, aviso de nombre repetido y código de barras único.
+- Bugs viejos que aparecieron y se corrigieron:
+  - Las alertas de Productos estaban comentadas.
+  - Faltaban `clientes.js` y `locales.js`.
+  - Los botones de la tabla de ventas dejaban de andar después de recargarla.
+  - El envío de la edición de presentación estaba roto.
+  - Los mensajes técnicos al usuario ("(400)", "Error de red").
+- Revisor:
+  - Primera pasada: 2 graves (borrado físico y escritura desde el controller de login), corregidos.
+  - Segunda: LISTA PARA CERRAR.
+  - Después se sumó F-10 a la fase (commit `e0a5cec`, hecho en otra sesión), y su revisión también dio LISTA PARA CERRAR. Los menores se corrigieron.
+- Recorrido manual (`docs/fase-0-recorrido.md`): A a E, todo bien.
+- Para tener en cuenta:
+  - WSL se apaga solo si no queda ninguna terminal de Ubuntu abierta, y apaga los contenedores con él. Para usar la app hay que dejar una terminal de Ubuntu abierta (o un proceso que lo mantenga vivo).
+  - Siguen sin resolverse los pendientes de producción de `CLAUDE.md` (cultura `es-AR`, contraseña del admin, puertos, forwarded headers).

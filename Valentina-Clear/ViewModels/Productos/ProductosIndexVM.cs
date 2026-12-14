@@ -1,77 +1,43 @@
-﻿using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace Valentina_Clear.ViewModels.Productos
 {
     public class ProductosIndexVM
     {
-        // =========================
-        // Estado de la página
-        // =========================
+        // Pestañas: "productos" | "categorias" | "marcas"
+        public string Tab { get; set; } = "productos";
+        public int Page { get; set; } = 1;
 
-        // Tabs: "skus" | "base" | "categorias" | "marcas"
-        public string Tab { get; set; } = "skus";
-
-        // Filtros (se aplican según tab activo)
+        // Filtros (se aplican según la pestaña activa)
         public ProductosFiltrosVM Filtros { get; set; } = new();
 
-        // =========================
-        // Contadores (cards)
-        // =========================s
-        public ProductosStatsVM Stats { get; set; } = new();
-
-        // =========================
-        // Dropdowns globales
-        // =========================
-        // Para filtros y modales (por ej: crear ProductoBase o SKU)
-        public List<SelectListItem> CategoriasSelect { get; set; } = new();
-        public List<SelectListItem> MarcasSelect { get; set; } = new();
-        public List<SelectListItem> ProductosBaseSelect { get; set; } = new();
-        public int TotalProductosBase { get; set; }
-        public int TotalSkusActivos { get; set; }
+        // Contadores
+        public int TotalProductosActivos { get; set; }
         public int TotalCategorias { get; set; }
         public int TotalMarcas { get; set; }
 
+        // Filtros por categoría y marca
+        public List<SelectListItem> CategoriasSelect { get; set; } = new();
+        public List<SelectListItem> MarcasSelect { get; set; } = new();
 
+        // Sugerencias del formulario de producto (se puede escribir una nueva)
+        public List<string> CategoriasActivas { get; set; } = new();
+        public List<string> MarcasActivas { get; set; } = new();
 
+        // Existen pero están desactivadas: el formulario lo avisa en vez de decir "se va a crear"
+        public List<string> CategoriasInactivas { get; set; } = new();
+        public List<string> MarcasInactivas { get; set; } = new();
 
-
-
-        // =========================
-        // Dataset del tab activo (uno solo)
-        // =========================
-
-        // Tab = categorias
+        // Datos de la pestaña activa
+        public List<ProductoRowVM> Productos { get; set; } = new();
         public List<CategoriaRowVM> Categorias { get; set; } = new();
-
-        // Tab = marcas
         public List<MarcaRowVM> Marcas { get; set; } = new();
 
-        // Tab = base
-        public List<ProductoBaseRowVM> ProductosBase { get; set; } = new();
+        public PagerVM ProductosPager { get; set; } = new();
+        public PagerVM CategoriasPager { get; set; } = new();
+        public PagerVM MarcasPager { get; set; } = new();
 
-        // Tab = skus
-        public List<SkuRowVM> Skus { get; set; } = new();
-
-
-        // =========================
-        // Helpers
-        // =========================
         public bool IsTab(string tab) =>
             string.Equals(Tab ?? "", tab, StringComparison.OrdinalIgnoreCase);
-
-
-
-        //Paginador
-        public string? Q { get; set; } // search general (para el tab activo)
-        public int Page { get; set; } = 1;
-
-        public PagerVM CategoriasPager { get; set; } = new();
-
-        public PagerVM MarcasPager { get; set; } = new();
-        public PagerVM ProductosBasePager { get; set; } = new();
-        public PagerVM SkusPager { get; set; } = new();
-
-
-
     }
 }

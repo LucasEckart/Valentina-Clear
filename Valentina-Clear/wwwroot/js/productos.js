@@ -1,4 +1,4 @@
-// productos.js - Pantalla Productos: modales de Categorías, Marcas, Productos y Presentaciones.
+// productos.js - Pantalla Productos: formulario de producto y modales de Categorías y Marcas.
 
 // ==============================
 // Categorías: Modales Edit + Color Sync
@@ -71,133 +71,189 @@
 
 
 // ==============================
-// ProductoBase: cargar datos en modales Edit
+// Producto (F-10): un solo formulario para cargar y editar
 // ==============================
 (function () {
-    const editModal = document.getElementById("modalEditarProductoBase");
-    if (editModal) {
-        editModal.addEventListener("show.bs.modal", function (event) {
-            const btn = event.relatedTarget;
-            if (!btn) return;
+    const modal = document.getElementById("modalProducto");
+    const form = document.getElementById("formProducto");
+    if (!modal || !form) return;
 
-            const id = btn.getAttribute("data-id") || "";
-            const nombre = btn.getAttribute("data-nombre") || "";
-            const categoriaNombre = btn.getAttribute("data-categorianombre") || "";
+    const $ = (id) => document.getElementById(id);
+    const nombre = $("prodNombre");
+    const categoria = $("prodCategoria");
+    const marca = $("prodMarca");
+    const cantidad = $("prodTamanoCantidad");
+    const unidad = $("prodTamanoUnidad");
+    const sugerido = $("prodNombreSugerido");
+    const sugeridoTexto = $("prodNombreSugeridoTexto");
+    const aviso = $("prodNombreAviso");
+    const guardar = $("prodGuardar");
 
-            document.getElementById("pbEditId").value = id;
-            document.getElementById("pbEditNombre").value = nombre;
+    // Para comparar sin mayúsculas ni acentos (igual que el servidor)
+    const normalizar = (t) => (t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
 
-            // Seleccionar la categoría por el texto (simple, MVP)
-            const sel = document.getElementById("pbEditCategoriaId");
-            if (sel) {
-                for (const opt of sel.options) {
-                    opt.selected = (opt.text === categoriaNombre);
-                }
-            }
-        });
-    }
+    // ---------- Abrir: nuevo o editar ----------
+    let nombreAvisado = null; // nombre repetido que ya se le mostró a la usuaria
 
-})();
+    modal.addEventListener("show.bs.modal", (event) => {
+        const btn = event.relatedTarget;
+        const editar = btn && btn.getAttribute("data-modo") === "editar";
+        const dato = (k) => (editar ? btn.getAttribute("data-" + k) : "") || "";
 
-// ==============================
-// SKUs: cargar datos en modales Edit
-// ==============================
-(function () {
+        form.reset();
+        form.action = editar ? form.dataset.urlEditar : form.dataset.urlCrear;
+        $("modalProductoTitulo").textContent = editar ? "Editar producto" : "Nuevo producto";
 
-    function setSelectValue(select, value) {
-        if (!select) return;
+        $("prodId").value = dato("id");
+        nombre.value = dato("nombre");
+        categoria.value = dato("categoria");
+        marca.value = dato("marca");
+        cantidad.value = dato("tamanocantidad");
+        unidad.value = dato("tamanounidad");
+        $("prodCodigoBarra").value = dato("codigobarra");
+        $("prodPrecioVenta").value = dato("precioventa");
 
-        if (value === null || value === undefined || value === "") {
-            select.value = "";
-            select.dispatchEvent(new Event("change"));
+        nombreAvisado = null;
+        ocultarAviso();
+        actualizarNuevas();
+        actualizarSugerido();
+    });
+
+    modal.addEventListener("shown.bs.modal", () => nombre.focus());
+
+    // ---------- "Se va a crear la categoría / marca nueva" ----------
+    const leerLista = (attr) => { try { return JSON.parse(form.getAttribute(attr) || "[]"); } catch { return []; } };
+    const categoriasInactivas = leerLista("data-categorias-inactivas");
+    const marcasInactivas = leerLista("data-marcas-inactivas");
+
+    function marcarNueva(input, listaId, inactivas, hintId, tipo) {
+        const hint = $(hintId);
+        const valor = input.value.trim();
+        const igual = (n) => normalizar(n) === normalizar(valor);
+        const activa = Array.from(document.querySelectorAll(`#${listaId} option`)).some((o) => igual(o.value));
+        const desactivada = inactivas.some(igual);
+
+        if (!valor || activa) {
+            hint.classList.add("d-none");
             return;
         }
 
-        select.value = value;
+        // Si existe pero está desactivada, se usa esa (no se crea otra): se avisa tal cual.
+        hint.textContent = desactivada
+            ? `La ${tipo} "${valor}" ya existe, pero está desactivada. El producto va a quedar en ella.`
+            : `Se va a crear la ${tipo} nueva "${valor}" al guardar.`;
+        hint.classList.toggle("text-primary", !desactivada);
+        hint.classList.toggle("text-warning-emphasis", desactivada);
+        hint.classList.remove("d-none");
+    }
 
-        if (select.value != value) {
-            for (const opt of select.options) {
-                if (opt.value == value) { opt.selected = true; break; }
+    function actualizarNuevas() {
+        marcarNueva(categoria, "dlCategorias", categoriasInactivas, "prodCategoriaNueva", "categoría");
+        marcarNueva(marca, "dlMarcas", marcasInactivas, "prodMarcaNueva", "marca");
+    }
+
+    categoria.addEventListener("input", actualizarNuevas);
+    marca.addEventListener("input", actualizarNuevas);
+
+    // ---------- Nombre sugerido con marca y tamaño ----------
+    function textoTamano() {
+        const c = Number(cantidad.value);
+        if (!cantidad.value || !isFinite(c) || c <= 0 || !unidad.value) return "";
+        const n = c.toString().replace(".", ",");
+        return unidad.value === "Unidad" ? `x ${n}` : `${n} ${unidad.value}`;
+    }
+
+    function calcularSugerido() {
+        const actual = nombre.value.trim();
+        const partes = [actual];
+        const m = marca.value.trim();
+        const t = textoTamano();
+
+        if (m && !normalizar(actual).includes(normalizar(m))) partes.push(m);
+        if (t && !normalizar(actual).includes(normalizar(t))) partes.push(t);
+
+        return partes.filter(Boolean).join(" ");
+    }
+
+    function actualizarSugerido() {
+        const s = calcularSugerido();
+        if (s && s !== nombre.value.trim()) {
+            sugeridoTexto.textContent = s;
+            sugerido.classList.remove("d-none");
+        } else {
+            sugerido.classList.add("d-none");
+        }
+    }
+
+    $("prodUsarSugerido").addEventListener("click", () => {
+        nombre.value = calcularSugerido();
+        actualizarSugerido();
+        revisarRepetido();
+        nombre.focus();
+    });
+
+    [marca, cantidad].forEach((el) => el.addEventListener("input", actualizarSugerido));
+    unidad.addEventListener("change", actualizarSugerido);
+
+    // ---------- Aviso de nombre repetido (no bloquea) ----------
+    function ocultarAviso() {
+        aviso.classList.add("d-none");
+        aviso.textContent = "";
+        guardar.textContent = "Guardar";
+    }
+
+    async function buscarRepetido() {
+        const n = nombre.value.trim();
+        if (!n) return null;
+        const url = `${form.dataset.urlRepetido}?nombre=${encodeURIComponent(n)}&id=${encodeURIComponent($("prodId").value)}`;
+        try {
+            const res = await fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } });
+            if (!res.ok) return null;
+            return (await res.json()).repetido || null;
+        } catch {
+            return null; // sin conexión: el aviso no bloquea, así que se sigue
+        }
+    }
+
+    function mostrarAviso(repetido) {
+        aviso.textContent = `Ya hay un producto que se llama "${repetido}". Revisá que no sea el mismo. Si es otro, podés guardarlo igual.`;
+        aviso.classList.remove("d-none");
+        guardar.textContent = "Guardar igual";
+    }
+
+    let timer = null;
+    function revisarRepetido() {
+        clearTimeout(timer);
+        timer = setTimeout(async () => {
+            const repetido = await buscarRepetido();
+            if (repetido) {
+                nombreAvisado = normalizar(nombre.value);
+                mostrarAviso(repetido);
+            } else {
+                nombreAvisado = null;
+                ocultarAviso();
             }
+        }, 350);
+    }
+
+    nombre.addEventListener("input", () => {
+        actualizarSugerido();
+        revisarRepetido();
+    });
+
+    // Antes de guardar: si el nombre está repetido y todavía no se avisó, se avisa y se espera
+    // a que toque "Guardar igual".
+    form.addEventListener("submit", async (e) => {
+        if (nombreAvisado !== null && nombreAvisado === normalizar(nombre.value)) return; // ya avisado
+
+        e.preventDefault();
+        clearTimeout(timer);
+        const repetido = await buscarRepetido();
+        if (repetido) {
+            nombreAvisado = normalizar(nombre.value);
+            mostrarAviso(repetido);
+            return;
         }
-
-        select.dispatchEvent(new Event("change"));
-    }
-
-    // ✅ Normaliza números AR sin romper decimales:
-    // "2.500,50" -> 2500.50
-    // "5,00"     -> 5
-    // "5.00"     -> 5
-    // "500"      -> 500
-    function normalizeNumber(input) {
-        const raw = (input ?? "").toString().trim();
-        if (!raw) return NaN;
-
-        // si tiene coma, usamos formato AR (punto miles, coma decimal)
-        if (raw.includes(",")) {
-            return Number(raw.replace(/\./g, "").replace(",", "."));
-        }
-
-        // si no tiene coma, asumimos punto decimal normal
-        return Number(raw);
-    }
-
-    // ✅ Para que el input muestre "5" en vez de "5.00"
-    function toCleanNumberString(n) {
-        if (n === null || n === undefined) return "";
-        const num = Number(n);
-        if (!isFinite(num)) return "";
-        // evita "5.00": devuelve "5" o "1.5"
-        return num.toString();
-    }
-
-    const editModal = document.getElementById("modalEditarSku");
-    if (editModal) {
-        editModal.addEventListener("show.bs.modal", function (event) {
-
-            const modal = event.target;
-            const btn = event.relatedTarget;
-            if (!btn) return;
-
-            modal.querySelector("#skuEditId").value =
-                btn.getAttribute("data-id") || "";
-
-            setSelectValue(
-                modal.querySelector("#skuEditProductoBaseId"),
-                btn.getAttribute("data-productobaseid")
-            );
-
-            setSelectValue(
-                modal.querySelector("#skuEditMarcaId"),
-                btn.getAttribute("data-marcaid")
-            );
-
-            // ✅ FIX: cargar tamaño como número "crudo", sin formateo
-            const tamRaw = btn.getAttribute("data-tamanocantidad") || "";
-            const tamNum = normalizeNumber(tamRaw);
-            modal.querySelector("#skuEditTamanoCantidad").value =
-                isFinite(tamNum) ? toCleanNumberString(tamNum) : "";
-
-            // unidad (esto está ok)
-            setSelectValue(
-                modal.querySelector("#skuEditTamanoUnidad"),
-                btn.getAttribute("data-tamanounidad")
-            );
-
-            modal.querySelector("#skuEditCodigoBarra").value =
-                btn.getAttribute("data-codigobarra") || "";
-
-            const precioRaw = btn.getAttribute("data-precioventa");
-            // opcional: también lo normalizamos para que no quede "500000,00" raro si viene con coma
-            const precioNum = normalizeNumber(precioRaw);
-            modal.querySelector("#skuEditPrecioVenta").value =
-                (!precioRaw || !isFinite(precioNum)) ? "" : toCleanNumberString(precioNum);
-        });
-    }
-
-
-    // La edición se envía como formulario normal: el servidor vuelve a la pestaña con el mensaje.
-
+        form.submit();
+    });
 })();
-
-

@@ -19,13 +19,9 @@
     {
         @await Html.PartialAsync("Index/_TabMarcas", Model)
     }
-    else if (Model.IsTab("base"))
-    {
-        @await Html.PartialAsync("Index/_TabBase", Model)
-    }
     else
     {
-        @await Html.PartialAsync("Index/_TabSkus", Model)
+        @await Html.PartialAsync("Index/_TabProductos", Model)
     }
 
     @await Html.PartialAsync("Index/_ProductosModals", Model)

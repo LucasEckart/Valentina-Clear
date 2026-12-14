@@ -1,39 +1,16 @@
-﻿@model Valentina_Clear.ViewModels.Productos.ProductosIndexVM
-
-@{
-    // helper para conservar filtros al cambiar de tab
-    object RouteFor(string tab) => new
-    {
-        tab,
-        q = Model.Filtros?.Q,
-        categoriaId = Model.Filtros?.CategoriaId,
-        marcaId = Model.Filtros?.MarcaId
-    };
-}
+@model Valentina_Clear.ViewModels.Productos.ProductosIndexVM
 
 <div class="productos-tabs">
     <ul class="nav nav-pills gap-2">
         <li class="nav-item">
-            <a class="nav-link @(Model.IsTab("skus") ? "active" : "")"
+            <a class="nav-link @(Model.IsTab("productos") ? "active" : "")"
                asp-controller="Productos"
                asp-action="Index"
-               asp-route-tab="skus"
+               asp-route-tab="productos"
                asp-route-q="@Model.Filtros?.Q"
                asp-route-categoriaId="@Model.Filtros?.CategoriaId"
                asp-route-marcaId="@Model.Filtros?.MarcaId">
-                <i class="bi bi-upc-scan me-1"></i> Presentaciones
-            </a>
-        </li>
-
-        <li class="nav-item">
-            <a class="nav-link @(Model.IsTab("base") ? "active" : "")"
-               asp-controller="Productos"
-               asp-action="Index"
-               asp-route-tab="base"
-               asp-route-q="@Model.Filtros?.Q"
-               asp-route-categoriaId="@Model.Filtros?.CategoriaId"
-               asp-route-marcaId="@Model.Filtros?.MarcaId">
-                <i class="bi bi-box me-1"></i> Productos base
+                <i class="bi bi-box-seam me-1"></i> Productos
             </a>
         </li>
 

@@ -41,6 +41,26 @@ namespace Valentina_Clear.Application.Servicios.Productos
             return marca.Activo;
         }
 
+        public async Task<int> ObtenerOCrearAsync(string nombre)
+        {
+            var n = Texto.Obligatorio(nombre, "El nombre de la marca es obligatorio.");
+            var patron = Busqueda.Igual(n);
+
+            var existente = await _db.Marcas
+                .Where(x => EF.Functions.ILike(EF.Functions.Unaccent(x.Nombre), patron))
+                .Select(x => (int?)x.Id)
+                .FirstOrDefaultAsync();
+            if (existente.HasValue) return existente.Value;
+
+            if (n.Length > 60)
+                throw new ReglaNegocioException("El nombre de la marca puede tener hasta 60 letras.");
+
+            var nueva = new Marca { Nombre = n, Activo = true };
+            _db.Marcas.Add(nueva);
+            await _db.SaveChangesAsync();
+            return nueva.Id;
+        }
+
         private async Task<Marca> BuscarAsync(int id)
             => await _db.Marcas.FirstOrDefaultAsync(m => m.Id == id)
                ?? throw new ReglaNegocioException("La marca no existe.");

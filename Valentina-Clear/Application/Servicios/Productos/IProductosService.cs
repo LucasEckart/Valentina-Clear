@@ -2,9 +2,34 @@ using Valentina_Clear.ViewModels.Productos;
 
 namespace Valentina_Clear.Application.Servicios.Productos
 {
-    /// <summary>Lecturas de la pantalla de Productos (pestañas, filtros, contadores).</summary>
+    /// <summary>
+    /// Datos del formulario de producto (F-10). Categoría y marca llegan por nombre:
+    /// si no existen, se crean en el momento.
+    /// </summary>
+    public record ProductoDatos(
+        string? Nombre,
+        string? Categoria,
+        string? Marca,
+        decimal? TamanoCantidad,
+        string? TamanoUnidad,
+        string? CodigoBarra,
+        decimal? PrecioVenta);
+
     public interface IProductosService
     {
+        /// <summary>Pantalla de Productos (pestañas, filtros, contadores).</summary>
         Task<ProductosIndexVM> BuildIndexAsync(string? tab, ProductosFiltrosVM filtros, int page, int pageSize);
+
+        Task<int> CrearAsync(ProductoDatos datos);
+        Task EditarAsync(int id, ProductoDatos datos);
+
+        /// <summary>Devuelve el estado nuevo (true = activo).</summary>
+        Task<bool> AlternarActivoAsync(int id);
+
+        /// <summary>
+        /// Nombre del producto que ya se llama igual (sin distinguir mayúsculas ni acentos), o null.
+        /// Un nombre repetido se avisa, no se bloquea (D-27).
+        /// </summary>
+        Task<string?> NombreRepetidoAsync(string? nombre, int? excluirId);
     }
 }

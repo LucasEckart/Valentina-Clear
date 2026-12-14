@@ -1,13 +1,12 @@
-﻿namespace Valentina_Clear.ViewModels.Ventas
+namespace Valentina_Clear.ViewModels.Ventas
 {
     public class ConfirmarVentaItemVM
     {
-        public int ProductoSkuId { get; set; }
+        public int ProductoId { get; set; }
         public decimal Cantidad { get; set; }
 
 
-        /// Si el precio es fijo desde SKU, igual lo mandamos para mostrar/confirmar en UI,
-        /// pero el backend puede recalcular/validar para no confiar en el cliente.
+        // Ojo: hoy el precio se toma tal cual llega del formulario (F-08 lo compara en el servidor).
 
         public decimal PrecioUnitario { get; set; }
     }

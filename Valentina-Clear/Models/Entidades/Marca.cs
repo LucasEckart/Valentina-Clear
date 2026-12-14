@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace Valentina_Clear.Models.Entidades
 {
@@ -12,7 +12,7 @@ namespace Valentina_Clear.Models.Entidades
         public bool Activo { get; set; } = true;
 
         // Nav
-        public ICollection<ProductoSku> Skus { get; set; } = new List<ProductoSku>();
+        public ICollection<Producto> Productos { get; set; } = new List<Producto>();
         [StringLength(12)]
         public string? ColorHex { get; set; } // opcional, para UI
 

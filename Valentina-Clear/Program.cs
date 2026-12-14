@@ -67,8 +67,6 @@ builder.Services.AddScoped<IVentasService, VentasService>();
 builder.Services.AddScoped<IProductosService, ProductosService>();
 builder.Services.AddScoped<ICategoriasService, CategoriasService>();
 builder.Services.AddScoped<IMarcasService, MarcasService>();
-builder.Services.AddScoped<IProductosBaseService, ProductosBaseService>();
-builder.Services.AddScoped<ISkusService, SkusService>();
 
 
 var app = builder.Build();

@@ -407,7 +407,7 @@ namespace Valentina_Clear.Migrations
                     b.ToTable("MediosPago");
                 });
 
-            modelBuilder.Entity("Valentina_Clear.Models.Entidades.ProductoBase", b =>
+            modelBuilder.Entity("Valentina_Clear.Models.Entidades.Producto", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -421,61 +421,40 @@ namespace Valentina_Clear.Migrations
                     b.Property<int>("CategoriaId")
                         .HasColumnType("integer");
 
-                    b.Property<string>("Nombre")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("character varying(120)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CategoriaId");
-
-                    b.HasIndex("Nombre");
-
-                    b.ToTable("ProductosBase");
-                });
-
-            modelBuilder.Entity("Valentina_Clear.Models.Entidades.ProductoSku", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<bool>("Activo")
-                        .HasColumnType("boolean");
-
                     b.Property<string>("CodigoBarra")
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)");
 
-                    b.Property<int>("MarcaId")
+                    b.Property<int?>("MarcaId")
                         .HasColumnType("integer");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
 
                     b.Property<decimal?>("PrecioVenta")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<int>("ProductoBaseId")
-                        .HasColumnType("integer");
-
-                    b.Property<decimal>("TamanoCantidad")
+                    b.Property<decimal?>("TamanoCantidad")
                         .HasColumnType("numeric");
 
                     b.Property<string>("TamanoUnidad")
-                        .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CodigoBarra");
+                    b.HasIndex("CategoriaId");
+
+                    b.HasIndex("CodigoBarra")
+                        .IsUnique();
 
                     b.HasIndex("MarcaId");
 
-                    b.HasIndex("ProductoBaseId");
+                    b.HasIndex("Nombre");
 
-                    b.ToTable("ProductosSku");
+                    b.ToTable("Productos");
                 });
 
             modelBuilder.Entity("Valentina_Clear.Models.Entidades.TipoVenta", b =>
@@ -575,7 +554,7 @@ namespace Valentina_Clear.Migrations
                     b.Property<decimal>("PrecioUnitario")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<int>("ProductoSkuId")
+                    b.Property<int>("ProductoId")
                         .HasColumnType("integer");
 
                     b.Property<decimal>("Subtotal")
@@ -586,9 +565,9 @@ namespace Valentina_Clear.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProductoSkuId");
+                    b.HasIndex("ProductoId");
 
-                    b.HasIndex("VentaId", "ProductoSkuId")
+                    b.HasIndex("VentaId", "ProductoId")
                         .IsUnique();
 
                     b.ToTable("VentaItems");
@@ -675,34 +654,22 @@ namespace Valentina_Clear.Migrations
                     b.Navigation("Local");
                 });
 
-            modelBuilder.Entity("Valentina_Clear.Models.Entidades.ProductoBase", b =>
+            modelBuilder.Entity("Valentina_Clear.Models.Entidades.Producto", b =>
                 {
                     b.HasOne("Valentina_Clear.Models.Entidades.Categoria", "Categoria")
-                        .WithMany("ProductosBase")
+                        .WithMany("Productos")
                         .HasForeignKey("CategoriaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Categoria");
-                });
-
-            modelBuilder.Entity("Valentina_Clear.Models.Entidades.ProductoSku", b =>
-                {
                     b.HasOne("Valentina_Clear.Models.Entidades.Marca", "Marca")
-                        .WithMany("Skus")
+                        .WithMany("Productos")
                         .HasForeignKey("MarcaId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Valentina_Clear.Models.Entidades.ProductoBase", "ProductoBase")
-                        .WithMany("Skus")
-                        .HasForeignKey("ProductoBaseId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                    b.Navigation("Categoria");
 
                     b.Navigation("Marca");
-
-                    b.Navigation("ProductoBase");
                 });
 
             modelBuilder.Entity("Valentina_Clear.Models.Entidades.Venta", b =>
@@ -749,9 +716,9 @@ namespace Valentina_Clear.Migrations
 
             modelBuilder.Entity("Valentina_Clear.Models.Entidades.VentaItem", b =>
                 {
-                    b.HasOne("Valentina_Clear.Models.Entidades.ProductoSku", "ProductoSku")
+                    b.HasOne("Valentina_Clear.Models.Entidades.Producto", "Producto")
                         .WithMany("VentaItems")
-                        .HasForeignKey("ProductoSkuId")
+                        .HasForeignKey("ProductoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -761,14 +728,14 @@ namespace Valentina_Clear.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("ProductoSku");
+                    b.Navigation("Producto");
 
                     b.Navigation("Venta");
                 });
 
             modelBuilder.Entity("Valentina_Clear.Models.Entidades.Categoria", b =>
                 {
-                    b.Navigation("ProductosBase");
+                    b.Navigation("Productos");
                 });
 
             modelBuilder.Entity("Valentina_Clear.Models.Entidades.Cliente", b =>
@@ -783,7 +750,7 @@ namespace Valentina_Clear.Migrations
 
             modelBuilder.Entity("Valentina_Clear.Models.Entidades.Marca", b =>
                 {
-                    b.Navigation("Skus");
+                    b.Navigation("Productos");
                 });
 
             modelBuilder.Entity("Valentina_Clear.Models.Entidades.MedioPago", b =>
@@ -791,12 +758,7 @@ namespace Valentina_Clear.Migrations
                     b.Navigation("Ventas");
                 });
 
-            modelBuilder.Entity("Valentina_Clear.Models.Entidades.ProductoBase", b =>
-                {
-                    b.Navigation("Skus");
-                });
-
-            modelBuilder.Entity("Valentina_Clear.Models.Entidades.ProductoSku", b =>
+            modelBuilder.Entity("Valentina_Clear.Models.Entidades.Producto", b =>
                 {
                     b.Navigation("VentaItems");
                 });

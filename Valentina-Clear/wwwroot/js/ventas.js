@@ -17,7 +17,7 @@ window.VentasModal = (function () {
         // Estado
         // -------------------------
         const items = [];
-        let selectedSku = null;
+        let productoElegido = null;
         let selectedClienteId = null;
 
         // -------------------------
@@ -27,9 +27,9 @@ window.VentasModal = (function () {
         const totalEl = document.getElementById("ventaTotal");
         const btnConfirmar = document.getElementById("btnConfirmar");
 
-        const skuInput = document.getElementById("skuSearch");
-        const skuResults = document.getElementById("skuResults");
-        const qtyInput = document.getElementById("skuCantidad");
+        const productoInput = document.getElementById("productoBuscar");
+        const productoResultados = document.getElementById("productoResultados");
+        const qtyInput = document.getElementById("productoCantidad");
 
         const clienteInput = document.getElementById("clienteSearch");
         const clienteResults = document.getElementById("clienteResults");
@@ -41,8 +41,8 @@ window.VentasModal = (function () {
             !body ||
             !totalEl ||
             !btnConfirmar ||
-            !skuInput ||
-            !skuResults ||
+            !productoInput ||
+            !productoResultados ||
             !qtyInput ||
             !clienteInput ||
             !clienteResults ||
@@ -204,32 +204,32 @@ window.VentasModal = (function () {
         }
 
         // -------------------------
-        // SKU Autocomplete
+        // Buscador de productos
         // -------------------------
-        const fetchSkus = debounce(async () => {
-            const term = (skuInput.value || "").trim();
+        const buscarProductos = debounce(async () => {
+            const term = (productoInput.value || "").trim();
             if (term.length < 2) {
-                clearList(skuResults);
+                clearList(productoResultados);
                 return;
             }
 
             const res = await fetch(
-                `/Ventas/BuscarSkus?term=${encodeURIComponent(term)}&take=20`,
+                `/Ventas/BuscarProductos?term=${encodeURIComponent(term)}&take=20`,
                 {
                     headers: { "X-Requested-With": "XMLHttpRequest" },
                 }
             );
 
             if (!res.ok) {
-                clearList(skuResults);
+                clearList(productoResultados);
                 return;
             }
 
             const data = await res.json();
-            skuResults.innerHTML = "";
+            productoResultados.innerHTML = "";
 
             if (!data || data.length === 0) {
-                clearList(skuResults);
+                clearList(productoResultados);
                 return;
             }
 
@@ -250,32 +250,32 @@ window.VentasModal = (function () {
         `;
 
                 a.addEventListener("click", () => {
-                    selectedSku = { id, display, precio: precioSugerido };
-                    skuInput.value = display;
-                    clearList(skuResults);
+                    productoElegido = { id, display, precio: precioSugerido };
+                    productoInput.value = display;
+                    clearList(productoResultados);
                 });
 
-                skuResults.appendChild(a);
+                productoResultados.appendChild(a);
             });
 
-            showList(skuResults);
+            showList(productoResultados);
         }, 250);
 
-        skuInput.addEventListener("input", () => {
-            selectedSku = null;
-            fetchSkus();
+        productoInput.addEventListener("input", () => {
+            productoElegido = null;
+            buscarProductos();
         });
 
-        skuInput.addEventListener("keydown", (e) => {
-            if (e.key === "Escape") clearList(skuResults);
-            if (e.key === "Enter" && selectedSku) {
+        productoInput.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") clearList(productoResultados);
+            if (e.key === "Enter" && productoElegido) {
                 e.preventDefault();
                 btnAgregar.click();
             }
         });
 
-        skuInput.addEventListener("blur", () => {
-            setTimeout(() => clearList(skuResults), 200);
+        productoInput.addEventListener("blur", () => {
+            setTimeout(() => clearList(productoResultados), 200);
         });
 
         // -------------------------
@@ -353,32 +353,32 @@ window.VentasModal = (function () {
         // Agregar item (1A)
         // -------------------------
         btnAgregar.addEventListener("click", () => {
-            if (!selectedSku) return;
+            if (!productoElegido) return;
 
             const cantidad = parseInt(qtyInput.value || "1", 10);
             if (!cantidad || cantidad <= 0) return;
 
-            const existing = items.find((i) => i.id === selectedSku.id);
+            const existing = items.find((i) => i.id === productoElegido.id);
 
             if (existing) {
                 existing.cantidad += cantidad;
 
-                // si no tenía precio y ahora el sku trae, lo seteo
-                if ((!existing.precio || existing.precio <= 0) && selectedSku.precio) {
-                    existing.precio = Number(selectedSku.precio);
+                // si no tenía precio y ahora el producto trae, lo seteo
+                if ((!existing.precio || existing.precio <= 0) && productoElegido.precio) {
+                    existing.precio = Number(productoElegido.precio);
                 }
             } else {
                 items.push({
-                    id: selectedSku.id,
-                    display: selectedSku.display,
+                    id: productoElegido.id,
+                    display: productoElegido.display,
                     cantidad: cantidad,
-                    precio: selectedSku.precio ? Number(selectedSku.precio) : 0,
+                    precio: productoElegido.precio ? Number(productoElegido.precio) : 0,
                     subtotal: 0,
                 });
             }
 
-            selectedSku = null;
-            skuInput.value = "";
+            productoElegido = null;
+            productoInput.value = "";
             qtyInput.value = "1";
             render();
         });
@@ -524,7 +524,7 @@ window.VentasModal = (function () {
                 Observacion: document.getElementById("nota").value,
                 ClienteId: selectedClienteId,
                 Items: items.map((i) => ({
-                    ProductoSkuId: i.id,
+                    ProductoId: i.id,
                     Cantidad: i.cantidad,
                     PrecioUnitario: i.precio,
                 })),
@@ -552,24 +552,24 @@ window.VentasModal = (function () {
         // -------------------------
         function resetModalState() {
             items.length = 0;
-            selectedSku = null;
+            productoElegido = null;
             selectedClienteId = null;
 
-            skuInput.value = "";
+            productoInput.value = "";
             qtyInput.value = "1";
             clienteInput.value = "";
             const nota = document.getElementById("nota");
             if (nota) nota.value = "";
 
-            clearList(skuResults);
+            clearList(productoResultados);
             clearList(clienteResults);
             render();
         }
 
         // Bootstrap events
         modalEl.addEventListener("shown.bs.modal", () => {
-            // foco al sku al abrir
-            skuInput.focus();
+            // foco al buscador de productos al abrir
+            productoInput.focus();
         });
 
         modalEl.addEventListener("hidden.bs.modal", () => {
@@ -578,7 +578,7 @@ window.VentasModal = (function () {
         });
 
         // Init
-        clearList(skuResults);
+        clearList(productoResultados);
         clearList(clienteResults);
         render();
     }

@@ -1,7 +1,6 @@
 @model Valentina_Clear.ViewModels.Productos.ProductosIndexVM
 
-@* Modales de la pantalla Productos, uno por pestaña. *@
+@* Modales de la pantalla Productos. *@
+@await Html.PartialAsync("Index/Modales/_ModalesProductos", Model)
 @await Html.PartialAsync("Index/Modales/_ModalesCategorias", Model)
 @await Html.PartialAsync("Index/Modales/_ModalesMarcas", Model)
-@await Html.PartialAsync("Index/Modales/_ModalesProductosBase", Model)
-@await Html.PartialAsync("Index/Modales/_ModalesSkus", Model)

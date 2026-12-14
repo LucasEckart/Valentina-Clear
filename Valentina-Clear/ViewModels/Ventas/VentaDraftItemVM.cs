@@ -1,8 +1,8 @@
-﻿namespace Valentina_Clear.ViewModels.Ventas
+namespace Valentina_Clear.ViewModels.Ventas
 {
     public class VentaDraftItemVM
     {
-        public int ProductoSkuId { get; set; }
+        public int ProductoId { get; set; }
 
         /// <summary>
         /// Texto para mostrar en la tabla (ej: "Lavandina Ayudín 1L - Marca X - Cod 12345")

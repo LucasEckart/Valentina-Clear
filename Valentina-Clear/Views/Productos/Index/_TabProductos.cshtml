@@ -1,12 +1,13 @@
 @model Valentina_Clear.ViewModels.Productos.ProductosIndexVM
+@using System.Globalization
 
 <div class="data-card">
     <div class="card-header d-flex justify-content-between align-items-center">
         <div>
-            <h5 class="mb-0">Presentaciones (marca y tamaño)</h5>
-            <small class="text-muted">Variantes vendibles</small>
+            <h5 class="mb-0">Productos</h5>
+            <small class="text-muted">Lo que se vende</small>
         </div>
-        <div class="text-muted small">@Model.Skus.Count productos</div>
+        <div class="text-muted small">@Model.ProductosPager.TotalItems productos</div>
     </div>
 
     <div class="table-responsive">
@@ -23,27 +24,27 @@
                 </tr>
             </thead>
             <tbody>
-                @if (Model.Skus == null || Model.Skus.Count == 0)
+                @if (Model.Productos.Count == 0)
                 {
                     <tr>
-                        <td colspan="7" class="text-center text-muted py-4">No hay presentaciones para mostrar.</td>
+                        <td colspan="7" class="text-center text-muted py-4">No hay productos para mostrar.</td>
                     </tr>
                 }
                 else
                 {
-                    foreach (var s in Model.Skus)
+                    foreach (var p in Model.Productos)
                     {
                         <tr>
                             <td>
-                                <div class="fw-semibold">@s.ProductoBaseNombre</div>
-                                <div class="text-muted small">@s.CategoriaNombre</div>
+                                <div class="fw-semibold">@p.Nombre</div>
+                                <div class="text-muted small">@p.CategoriaNombre</div>
                             </td>
-                            <td>@s.MarcaNombre</td>
-                            <td>@s.TamanoCantidad.ToString("0.####") @s.TamanoUnidad</td>
-                            <td class="text-muted">@(!string.IsNullOrWhiteSpace(s.CodigoBarra) ? s.CodigoBarra : "-")</td>
-                            <td>@(s.PrecioVenta.HasValue? s.PrecioVenta.Value.ToString("0.00") : "-")</td>
+                            <td>@(p.MarcaNombre ?? "-")</td>
+                            <td>@(p.Tamano ?? "-")</td>
+                            <td class="text-muted">@(!string.IsNullOrWhiteSpace(p.CodigoBarra) ? p.CodigoBarra : "-")</td>
+                            <td>@(p.PrecioVenta.HasValue ? p.PrecioVenta.Value.ToString("0.00") : "-")</td>
                             <td>
-                                @if (s.Activo)
+                                @if (p.Activo)
                                 {
                                     <span class="badge badge-success">Activo</span>
                                 }
@@ -53,31 +54,28 @@
                                 }
                             </td>
                             <td class="text-end">
-
-                                <!-- Editar -->
                                 <button type="button"
                                         class="btn btn-outline-secondary btn-sm btn-action"
                                         title="Editar"
                                         data-bs-toggle="modal"
-                                        data-bs-target="#modalEditarSku"
-                                        data-id="@s.Id"
-                                        data-productobaseid="@s.ProductoBaseId"
-                                        data-marcaid="@s.MarcaId"
-                                        data-tamanocantidad="@s.TamanoCantidad.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                                        data-tamanounidad="@s.TamanoUnidad"
-                                        data-codigobarra="@s.CodigoBarra"
-                                        data-precioventa="@s.PrecioVenta?.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                                        data-bs-target="#modalProducto"
+                                        data-modo="editar"
+                                        data-id="@p.Id"
+                                        data-nombre="@p.Nombre"
+                                        data-categoria="@p.CategoriaNombre"
+                                        data-marca="@p.MarcaNombre"
+                                        data-tamanocantidad="@p.TamanoCantidad?.ToString(CultureInfo.InvariantCulture)"
+                                        data-tamanounidad="@p.TamanoUnidad"
+                                        data-codigobarra="@p.CodigoBarra"
+                                        data-precioventa="@p.PrecioVenta?.ToString(CultureInfo.InvariantCulture)">
                                     <i class="bi bi-pencil"></i>
                                 </button>
 
-
-                                <!-- Toggle -->
-                                <form asp-controller="Skus" asp-action="ToggleActivo" method="post" class="d-inline">
+                                <form asp-controller="Productos" asp-action="ToggleActivo" method="post" class="d-inline">
                                     @Html.AntiForgeryToken()
-                                    <input type="hidden" name="id" value="@s.Id" />
-                                    <input type="hidden" name="returnTab" value="skus" />
+                                    <input type="hidden" name="id" value="@p.Id" />
 
-                                    @if (s.Activo)
+                                    @if (p.Activo)
                                     {
                                         <button type="submit" class="btn btn-outline-danger btn-sm btn-action" title="Desactivar">
                                             <i class="bi bi-slash-circle"></i>
@@ -90,48 +88,47 @@
                                         </button>
                                     }
                                 </form>
-
-
                             </td>
                         </tr>
                     }
                 }
             </tbody>
         </table>
+
         @{
-            var p = Model.SkusPager;
+            var pg = Model.ProductosPager;
         }
 
-        @if (p.TotalItems > 0)
+        @if (pg.TotalItems > 0)
         {
             <div class="d-flex justify-content-between align-items-center mt-3">
                 <div class="text-muted small">
-                    Mostrando @p.StartItem-@p.EndItem de @p.TotalItems
+                    Mostrando @pg.StartItem-@pg.EndItem de @pg.TotalItems
                 </div>
 
                 <div class="d-flex align-items-center gap-2">
-                    <a class="btn btn-sm btn-light @(p.HasPrev ? "" : "disabled")"
+                    <a class="btn btn-sm btn-light @(pg.HasPrev ? "" : "disabled")"
                        asp-action="Index"
-                       asp-route-tab="skus"
+                       asp-route-tab="productos"
                        asp-route-q="@Model.Filtros.Q"
                        asp-route-categoriaId="@Model.Filtros.CategoriaId"
                        asp-route-marcaId="@Model.Filtros.MarcaId"
-                       asp-route-page="@(p.Page - 1)">
+                       asp-route-page="@(pg.Page - 1)">
                         Anterior
                     </a>
 
                     <nav>
                         <ul class="pagination pagination-sm mb-0">
                             @{
-                                var start = Math.Max(1, p.Page - 2);
-                                var end = Math.Min(p.TotalPages, p.Page + 2);
+                                var start = Math.Max(1, pg.Page - 2);
+                                var end = Math.Min(pg.TotalPages, pg.Page + 2);
                             }
                             @for (int i = start; i <= end; i++)
                             {
-                                <li class="page-item @(i == p.Page ? "active" : "")">
+                                <li class="page-item @(i == pg.Page ? "active" : "")">
                                     <a class="page-link"
                                        asp-action="Index"
-                                       asp-route-tab="skus"
+                                       asp-route-tab="productos"
                                        asp-route-q="@Model.Filtros.Q"
                                        asp-route-categoriaId="@Model.Filtros.CategoriaId"
                                        asp-route-marcaId="@Model.Filtros.MarcaId"
@@ -141,18 +138,17 @@
                         </ul>
                     </nav>
 
-                    <a class="btn btn-sm btn-light @(p.HasNext ? "" : "disabled")"
+                    <a class="btn btn-sm btn-light @(pg.HasNext ? "" : "disabled")"
                        asp-action="Index"
-                       asp-route-tab="skus"
+                       asp-route-tab="productos"
                        asp-route-q="@Model.Filtros.Q"
                        asp-route-categoriaId="@Model.Filtros.CategoriaId"
                        asp-route-marcaId="@Model.Filtros.MarcaId"
-                       asp-route-page="@(p.Page + 1)">
+                       asp-route-page="@(pg.Page + 1)">
                         Siguiente
                     </a>
                 </div>
             </div>
         }
-
     </div>
 </div>

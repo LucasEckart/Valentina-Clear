@@ -1,13 +1,10 @@
-﻿<div class="productos-stats">
+@model Valentina_Clear.ViewModels.Productos.ProductosIndexVM
+
+<div class="productos-stats">
 
     <div class="stat-card">
-        <div class="stat-value text-primary">@Model.TotalProductosBase</div>
-        <div class="stat-label">Productos base</div>
-    </div>
-
-    <div class="stat-card">
-        <div class="stat-value text-success">@Model.TotalSkusActivos</div>
-        <div class="stat-label">Presentaciones activas</div>
+        <div class="stat-value text-success">@Model.TotalProductosActivos</div>
+        <div class="stat-label">Productos activos</div>
     </div>
 
     <div class="stat-card">

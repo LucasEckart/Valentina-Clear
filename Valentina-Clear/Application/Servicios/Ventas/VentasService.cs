@@ -163,34 +163,26 @@ namespace Valentina_Clear.Application.Servicios.Ventas
             };
         }
 
-        public async Task<List<ProductoSkuPickVM>> BuscarSkusAsync(int localId, string term, int take = 20)
+        public async Task<List<ProductoPickVM>> BuscarProductosAsync(int localId, string term, int take = 20)
         {
             term = (term ?? "").Trim();
-            if (term.Length < 1) return new List<ProductoSkuPickVM>();
+            if (term.Length < 1) return new List<ProductoPickVM>();
 
-            var query = _db.ProductosSku.AsNoTracking()
-                .Include(s => s.ProductoBase)
-                .Include(s => s.Marca)
-                .Where(s => s.Activo);
-
+            // Un producto inactivo no aparece al vender (F-10).
             var p = Busqueda.Contiene(term);
-            query = query.Where(s =>
-                EF.Functions.ILike(EF.Functions.Unaccent(s.ProductoBase.Nombre), p) ||
-                EF.Functions.ILike(EF.Functions.Unaccent(s.Marca.Nombre), p) ||
-                (s.CodigoBarra != null && EF.Functions.ILike(s.CodigoBarra, p)) ||
-                EF.Functions.ILike(s.TamanoUnidad, p)
-            );
-
-            return await query
-                .OrderBy(s => s.ProductoBase.Nombre)
-                .ThenBy(s => s.Marca.Nombre)
+            return await _db.Productos.AsNoTracking()
+                .Where(x => x.Activo)
+                .Where(x =>
+                    EF.Functions.ILike(EF.Functions.Unaccent(x.Nombre), p) ||
+                    (x.Marca != null && EF.Functions.ILike(EF.Functions.Unaccent(x.Marca.Nombre), p)) ||
+                    (x.CodigoBarra != null && EF.Functions.ILike(x.CodigoBarra, p)))
+                .OrderBy(x => x.Nombre)
                 .Take(take)
-                .Select(s => new ProductoSkuPickVM
+                .Select(x => new ProductoPickVM
                 {
-                    Id = s.Id,
-                    Display = $"{s.ProductoBase.Nombre} {s.TamanoCantidad}{s.TamanoUnidad} - {s.Marca.Nombre}" +
-                              (s.CodigoBarra != null ? $" ({s.CodigoBarra})" : ""),
-                    PrecioSugerido = s.PrecioVenta
+                    Id = x.Id,
+                    Display = x.Nombre + (x.CodigoBarra != null ? " (" + x.CodigoBarra + ")" : ""),
+                    PrecioSugerido = x.PrecioVenta
                 })
                 .ToListAsync();
         }
@@ -255,6 +247,12 @@ namespace Valentina_Clear.Application.Servicios.Ventas
                 if (!cliOk) throw new ReglaNegocioException("El cliente elegido no existe.");
             }
 
+            // Todos los productos tienen que existir y estar activos.
+            var ids = form.Items.Select(i => i.ProductoId).Distinct().ToList();
+            var disponibles = await _db.Productos.CountAsync(x => ids.Contains(x.Id) && x.Activo);
+            if (disponibles != ids.Count)
+                throw new ReglaNegocioException("Uno de los productos ya no está disponible. Sacalo de la venta y buscalo de nuevo.");
+
             var localNombre = await _db.Locales.AsNoTracking()
                 .Where(l => l.Id == localId)
                 .Select(l => l.Nombre)
@@ -299,16 +297,15 @@ namespace Valentina_Clear.Application.Servicios.Ventas
 
             decimal total = 0m;
 
-            // Consolidar por SKU (si repiten: sumo cantidad y recalculo con precio del payload)
-            // Nota: si repiten SKU con distinto precio, acá tomamos el último (podés cambiar si querés)
+            // Consolidar por producto (si se repite: se suma la cantidad y se toma el último precio)
             var grouped = form.Items
-                .GroupBy(i => i.ProductoSkuId)
+                .GroupBy(i => i.ProductoId)
                 .Select(g =>
                 {
                     var last = g.Last();
                     return new
                     {
-                        ProductoSkuId = g.Key,
+                        ProductoId = g.Key,
                         Cantidad = g.Sum(x => x.Cantidad),
                         PrecioUnitario = last.PrecioUnitario
                     };
@@ -322,7 +319,7 @@ namespace Valentina_Clear.Application.Servicios.Ventas
 
                 venta.Items.Add(new VentaItem
                 {
-                    ProductoSkuId = it.ProductoSkuId,
+                    ProductoId = it.ProductoId,
                     Cantidad = it.Cantidad,
                     PrecioUnitario = it.PrecioUnitario,
                     Subtotal = subtotal
@@ -362,12 +359,10 @@ namespace Valentina_Clear.Application.Servicios.Ventas
                     Observacion = v.Observacion,
                     Items = v.Items.Select(i => new VentaDetalleItemVM
                     {
-                        ProductoSkuId = i.ProductoSkuId,
+                        ProductoId = i.ProductoId,
                         ProductoDisplay =
-                            i.ProductoSku.ProductoBase.Nombre + " " +
-                            i.ProductoSku.TamanoCantidad + i.ProductoSku.TamanoUnidad + " - " +
-                            i.ProductoSku.Marca.Nombre +
-                            (i.ProductoSku.CodigoBarra != null ? " (" + i.ProductoSku.CodigoBarra + ")" : ""),
+                            i.Producto.Nombre +
+                            (i.Producto.CodigoBarra != null ? " (" + i.Producto.CodigoBarra + ")" : ""),
                         Cantidad = i.Cantidad,
                         PrecioUnitario = i.PrecioUnitario,
                         Subtotal = i.Subtotal

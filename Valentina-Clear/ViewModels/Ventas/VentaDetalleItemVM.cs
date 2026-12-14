@@ -1,8 +1,8 @@
-﻿namespace Valentina_Clear.ViewModels.Ventas
+namespace Valentina_Clear.ViewModels.Ventas
 {
     public class VentaDetalleItemVM
     {
-        public int ProductoSkuId { get; set; }
+        public int ProductoId { get; set; }
         public string ProductoDisplay { get; set; } = null!;
         public decimal Cantidad { get; set; }
         public decimal PrecioUnitario { get; set; }

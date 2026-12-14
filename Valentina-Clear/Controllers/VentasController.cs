@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Valentina_Clear.Application.Servicios;
@@ -49,8 +49,8 @@ namespace Valentina_Clear.Controllers
             => PartialView("_NuevaVentaModal", await _service.BuildNuevaVentaAsync(await LocalIdAsync()));
 
         [HttpGet]
-        public async Task<IActionResult> BuscarSkus(string term, int take = 20)
-            => Json(await _service.BuscarSkusAsync(await LocalIdAsync(), term, take));
+        public async Task<IActionResult> BuscarProductos(string term, int take = 20)
+            => Json(await _service.BuscarProductosAsync(await LocalIdAsync(), term, take));
 
         [HttpGet]
         public async Task<IActionResult> BuscarClientes(string term, int take = 20)
