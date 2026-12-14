@@ -4,11 +4,13 @@ using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Valentina_Clear.Application.Servicios.Clientes;
+using Valentina_Clear.Application.Servicios.Historial;
 using Valentina_Clear.Application.Servicios.Locales;
 using Valentina_Clear.Application.Servicios.Productos;
 using Valentina_Clear.Application.Servicios.Usuarios;
 using Valentina_Clear.Application.Servicios.Ventas;
 using Valentina_Clear.Infrastructure.Data;
+using Valentina_Clear.Infrastructure.Historial;
 using Valentina_Clear.Infrastructure.Identity;
 using Valentina_Clear.Infrastructure.Web;
 
@@ -31,6 +33,10 @@ if (!string.IsNullOrWhiteSpace(keysPath))
         .SetApplicationName("Valentina-Clear")
         .PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 }
+
+// Historial (F-03): AppDbContext registra cada cambio con la cuenta que lo hizo.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IUsuarioActual, UsuarioActual>();
 
 // DbContext (PostgreSQL)
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -74,6 +80,7 @@ builder.Services.AddScoped<IVentasService, VentasService>();
 builder.Services.AddScoped<IProductosService, ProductosService>();
 builder.Services.AddScoped<ICategoriasService, CategoriasService>();
 builder.Services.AddScoped<IMarcasService, MarcasService>();
+builder.Services.AddScoped<IHistorialService, HistorialService>();
 
 
 var app = builder.Build();

@@ -1,5 +1,8 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Valentina_Clear.Infrastructure.Historial;
 using Valentina_Clear.Infrastructure.Identity;
 using Valentina_Clear.Models.Entidades;
 
@@ -7,7 +10,25 @@ namespace Valentina_Clear.Infrastructure.Data
 {
     public class AppDbContext : IdentityDbContext<ApplicationUser>
     {
-        public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+        // Los acentos se guardan tal cual en el jsonb ("Categoría", no "Categor\u00EDa").
+        private static readonly JsonSerializerOptions JsonHistorial = new(JsonSerializerDefaults.Web)
+        {
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        };
+
+        private readonly IUsuarioActual _usuarioActual;
+        private readonly Bitacora _bitacora = new();
+
+        public AppDbContext(DbContextOptions<AppDbContext> options, IUsuarioActual usuarioActual) : base(options)
+        {
+            _usuarioActual = usuarioActual;
+        }
+
+        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        {
+            // F-03: escribe el historial dentro de la transacción, justo antes de confirmarla.
+            optionsBuilder.AddInterceptors(HistorialInterceptor.Instancia);
+        }
 
         // ===== Dominio =====
         public DbSet<Local> Locales => Set<Local>();
@@ -23,6 +44,69 @@ namespace Valentina_Clear.Infrastructure.Data
         public DbSet<Venta> Ventas => Set<Venta>();
         public DbSet<VentaItem> VentaItems => Set<VentaItem>();
         public DbSet<LocalVentaCounter> LocalVentaCounters => Set<LocalVentaCounter>();
+
+        // F-03: solo se lee y se inserta (lo escribe este contexto al guardar; ver Infrastructure/Historial).
+        public DbSet<RegistroHistorial> Historial => Set<RegistroHistorial>();
+
+        // ============================
+        // Historial (F-03): todo lo que se guarda queda registrado en la misma transacción
+        // ============================
+
+        public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            ChangeTracker.DetectChanges();
+            Bitacora.ExigirHistorialIntacto(this);
+
+            var capturas = await Bitacora.CapturarAsync(this);
+            if (capturas.Count == 0)
+                return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+
+            var (usuarioId, usuarioNombre) = await QuienAsync(cancellationToken);
+
+            // Dentro de una transacción del servicio: el registro se escribe cuando se confirme.
+            if (Database.CurrentTransaction != null)
+            {
+                var n = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+                _bitacora.Acumular(capturas, usuarioId, usuarioNombre);
+                return n;
+            }
+
+            // Sin transacción: se abre una, para que el cambio y su registro se guarden juntos.
+            await using var tx = await Database.BeginTransactionAsync(cancellationToken);
+            var filas = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            _bitacora.Acumular(capturas, usuarioId, usuarioNombre);
+            await tx.CommitAsync(cancellationToken); // HistorialInterceptor escribe el registro antes de confirmar
+            return filas;
+        }
+
+        public override int SaveChanges(bool acceptAllChangesOnSuccess)
+            => throw new InvalidOperationException("Usá SaveChangesAsync: el historial se arma con consultas asincrónicas.");
+
+        public bool HayHistorialPendiente => _bitacora.HayPendientes;
+
+        public void DescartarHistorialPendiente() => _bitacora.Descartar();
+
+        /// <summary>Lo llama HistorialInterceptor antes de confirmar la transacción.</summary>
+        public async Task EscribirHistorialAsync(CancellationToken cancellationToken)
+        {
+            // Si quedó algún cambio sin guardar, se guarda (y se registra) antes de cerrar.
+            if (ChangeTracker.HasChanges())
+                await SaveChangesAsync(cancellationToken);
+
+            if (!_bitacora.HayPendientes) return;
+
+            Historial.AddRange(_bitacora.Tomar());
+            await base.SaveChangesAsync(true, cancellationToken);
+        }
+
+        private async Task<(string? Id, string Nombre)> QuienAsync(CancellationToken ct)
+        {
+            var id = _usuarioActual.Id;
+            if (id == null) return (null, "Sistema");
+
+            var nombre = await Users.AsNoTracking().Where(u => u.Id == id).Select(u => u.UserName).FirstOrDefaultAsync(ct);
+            return (id, nombre ?? _usuarioActual.Nombre ?? "Sin nombre");
+        }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -220,6 +304,40 @@ namespace Valentina_Clear.Infrastructure.Data
                  .WithMany()
                  .HasForeignKey(x => x.LocalId)
                  .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // ============================
+            // Historial (F-03). La migración le agrega un trigger que rechaza UPDATE, DELETE y TRUNCATE.
+            // ============================
+            modelBuilder.Entity<RegistroHistorial>(e =>
+            {
+                e.ToTable("Historial");
+
+                e.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(30);
+                e.Property(x => x.Accion).HasConversion<string>().HasMaxLength(30);
+                e.Property(x => x.UsuarioNombre).IsRequired().HasMaxLength(256);
+                e.Property(x => x.EntidadId).IsRequired().HasMaxLength(450);
+                e.Property(x => x.EntidadNombre).IsRequired().HasMaxLength(300);
+
+                e.Property(x => x.Cambios)
+                 .HasColumnType("jsonb")
+                 .HasConversion(
+                     v => JsonSerializer.Serialize(v, JsonHistorial),
+                     v => JsonSerializer.Deserialize<List<CambioCampo>>(v, JsonHistorial) ?? new List<CambioCampo>(),
+                     new ValueComparer<List<CambioCampo>>(
+                         (a, b) => JsonSerializer.Serialize(a, JsonHistorial) == JsonSerializer.Serialize(b, JsonHistorial),
+                         v => JsonSerializer.Serialize(v, JsonHistorial).GetHashCode(),
+                         v => JsonSerializer.Deserialize<List<CambioCampo>>(JsonSerializer.Serialize(v, JsonHistorial), JsonHistorial)!));
+
+                // Restrict: las cuentas no se borran (se desactivan).
+                e.HasOne<ApplicationUser>()
+                 .WithMany()
+                 .HasForeignKey(x => x.UsuarioId)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasIndex(x => x.FechaHora);
+                e.HasIndex(x => x.UsuarioId);
+                e.HasIndex(x => new { x.Tipo, x.FechaHora });
             });
 
         }

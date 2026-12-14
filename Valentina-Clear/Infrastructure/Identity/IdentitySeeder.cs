@@ -69,12 +69,17 @@ namespace Valentina_Clear.Infrastructure.Identity
             return await LocalActual.LocalPrincipalIdAsync(context);
         }
 
-        /// <summary>Todos los usuarios, la dueña incluida, trabajan en el local único.</summary>
+        /// <summary>
+        /// Todos los usuarios, la dueña incluida, trabajan en el local único.
+        /// Pasa por SaveChangesAsync (no por una actualización directa en la base) para que quede en el historial (F-03).
+        /// </summary>
         private static async Task AsignarLocalASinLocalAsync(AppDbContext context, int localId)
         {
-            await context.Users
-                .Where(u => u.LocalId == null)
-                .ExecuteUpdateAsync(s => s.SetProperty(u => u.LocalId, localId));
+            var sinLocal = await context.Users.Where(u => u.LocalId == null).ToListAsync();
+            if (sinLocal.Count == 0) return;
+
+            foreach (var u in sinLocal) u.LocalId = localId;
+            await context.SaveChangesAsync();
         }
 
         // =========================

@@ -1,6 +1,6 @@
 # Valentina Clear — Especificación
 
-Versión: borrador 3 · 14/12/2026 (estado actualizado al cierre de la fase 1)
+Versión: borrador 4 · 14/12/2026 (estado actualizado al cierre de la fase 2)
 
 Convenciones:
 
@@ -34,13 +34,13 @@ Objetivos:
 | PostgreSQL 17 + EF Core 10 (Npgsql) | [EXISTE] | Migraciones aplicadas al arrancar. Fechas en UTC, mostradas en hora de Argentina (`Infrastructure/Fechas.cs`). |
 | ASP.NET Identity | [EXISTE] | Dos roles: **Admin** y **Usuario** (fase 0; el rol Moderador se eliminó). |
 | Docker Compose (`db` + `app`) | [EXISTE] | Para desarrollo en la PC, con healthcheck en los dos servicios (`/salud`). El deploy al VPS está fuera de alcance. |
-| Servicios de aplicación (`Application/Servicios`) | [EXISTE] · [CAMBIA] | Clientes, Locales, Usuarios, Ventas, Productos, Categorías y Marcas (fase 0). Toda escritura pasa por un servicio. Se suman Historial (fase 2) y Stock (fases 4 y 5). |
+| Servicios de aplicación (`Application/Servicios`) | [EXISTE] · [CAMBIA] | Clientes, Locales, Usuarios, Ventas, Productos, Categorías y Marcas (fase 0); Historial, de solo lectura (fase 2). Toda escritura pasa por un servicio. Se suma Stock (fases 4 y 5). |
 | Manejo de errores | [EXISTE] | Una única excepción de regla de negocio (`ReglaNegocioException`), que `ManejoErroresFilter` convierte en mensaje (fase 0). |
 | JavaScript (`wwwroot/js`) | [EXISTE] | Un archivo por pantalla (fase 0). |
 | Catálogo de productos | [EXISTE] | Un solo nivel de producto, con categoría y marca como listas (F-10, fase 0). |
 | Celular y formato | [EXISTE] | Todas las pantallas adaptadas al celular con `wwwroot/css/celular.css` (F-09, fase 1). Cultura `es-AR` fija (`Infrastructure/Formato.cs`). |
 | Proyecto de tests | [EXISTE] · [CAMBIA] | Tests de integración contra PostgreSQL real (`Valentina-Clear.Tests`). Se suman los de historial y stock en sus fases. |
-| Historial (auditoría) | [NUEVO] | Tabla de solo inserción. Se escribe en la misma transacción que el cambio (fase 2). |
+| Historial (auditoría) | [EXISTE] | Tabla de solo inserción, protegida con un trigger. `AppDbContext` la escribe solo, en la misma transacción que el cambio; cada tipo de dato tiene su decisión en `Infrastructure/Historial/ReglasHistorial.cs` (fase 2). |
 | Stock por movimientos | [NUEVO] | El saldo es la suma de los movimientos; nunca un número que se edita a mano (fases 4 y 5). |
 
 Estructura del código tras la fase 0:
@@ -53,7 +53,7 @@ Estructura del código tras la fase 0:
 
 ## 3. Qué hace la aplicación hoy
 
-Estado al cierre de la fase 1 (14/12/2026).
+Estado al cierre de la fase 2 (14/12/2026).
 
 - **Ingreso al sistema** con usuario y contraseña. Dos perfiles: Admin (la dueña) y Usuario (la cuenta del local). Todos trabajan en el local único.
 - **Usuarios** (solo Admin): alta, edición, cambio de contraseña y activar/desactivar. Nunca se borran y nunca queda el sistema sin un Admin activo.
@@ -68,9 +68,10 @@ Estado al cierre de la fase 1 (14/12/2026).
   - Cada venta guarda el usuario que la hizo (la dueña también vende).
   - Anular y volver a confirmar una venta, sin borrarla.
   - Listado con filtros, KPIs y detalle.
+- **Historial** (solo Admin): todo lo que cambia datos queda registrado con fecha, cuenta, antes y después, y no se puede modificar ni borrar. Pantalla con filtros por fecha, cuenta, sobre qué y acción. Entrar y salir del sistema no se registra.
 - **Celular:** todas las pantallas funcionan a 360 px. Los montos se ven en formato argentino ("$1.499,50").
 - **Limitaciones actuales:**
-  - No hay historial, costos, ganancia ni stock (fases 2 a 5).
+  - No hay costos, ganancia ni stock (fases 3 a 5).
   - El precio de cada ítem se toma tal cual llega del formulario (se corrige en la fase 3, F-08).
 
 ---
@@ -143,7 +144,7 @@ Estado al cierre de la fase 1 (14/12/2026).
   - Cambios de precio y de costo.
   - Movimientos de stock.
 - Cada registro guarda la fecha y hora, quién lo hizo, qué hizo, sobre qué cosa, y **cómo estaba antes y cómo quedó**.
-- El Admin tiene una pantalla de historial, con lo más nuevo primero, filtros por fecha, por usuario y por tipo de acción, y texto en lenguaje del negocio. Por ejemplo: "Cuenta del local cambió el precio de Lavandina Ayudín 1 L de $1.200 a $1.350".
+- El Admin tiene una pantalla de historial, con lo más nuevo primero, filtros por fecha, por usuario, por sobre qué se hizo (ventas, productos…) y por tipo de acción, y texto en lenguaje del negocio. Por ejemplo: "Cuenta del local cambió el precio de Lavandina Ayudín 1 L de $1.200 a $1.350". Cada cuenta se muestra con su nombre de usuario (D-49).
 
 **Límites duros.**
 

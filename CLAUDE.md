@@ -27,6 +27,10 @@ Una fase no está cerrada hasta completar todos los pasos, en este orden:
 - EF Core 10 + Npgsql → PostgreSQL 17.
 - ASP.NET Identity con dos roles: `Admin` (la dueña) y `Usuario` (la cuenta del local). Constantes en `Infrastructure/Identity/Roles.cs`.
 - Toda escritura pasa por un servicio (`Application/Servicios`); los controllers no usan `AppDbContext`. Los errores de negocio se lanzan como `ReglaNegocioException` y los convierte en mensaje `ManejoErroresFilter`.
+- **Historial (F-03):** `AppDbContext.SaveChangesAsync` registra solo cada cambio (`Infrastructure/Historial`), dentro de la misma transacción. Por eso:
+  - Se escribe siempre con `SaveChangesAsync` y las transacciones se confirman con `CommitAsync`. Nada de `ExecuteUpdate`, `ExecuteDelete` ni SQL directo (`HistorialTests` lo controla).
+  - **Todo dato o campo nuevo** (costo, stock…) necesita su decisión en `ReglasHistorial`: regla con su nombre del negocio, caso especial o exclusión con motivo. Sin eso, la app no deja guardar.
+  - El historial no se modifica ni se borra (lo impiden la app y un trigger de la base).
 - Tests de integración en `Valentina-Clear.Tests` (xUnit + WebApplicationFactory) contra el Postgres del compose, en una base temporal: `dotnet test Valentina-Clear.Tests`.
 - Docker Compose (corre dentro de WSL): servicios `db` (publicado en `127.0.0.1:5433`, porque en Windows el 5432 lo ocupa otro Postgres) y `app` (puerto 8080). Las claves de Data Protection van en el volumen `dpkeys`; las migraciones se aplican al arrancar (`MigrateAsync`). Los dos servicios tienen healthcheck (`app` usa `/salud`).
 - Fechas: se guardan en UTC (timestamptz) y se muestran en hora de Argentina con `Infrastructure/Fechas.cs`.
@@ -47,7 +51,8 @@ Una fase no está cerrada hasta completar todos los pasos, en este orden:
 - Ventas: número correlativo por local (atómico con `ON CONFLICT ... RETURNING`), cliente opcional, tipo (En local / Envío), un medio de pago (Efectivo, Transferencia, Débito, Crédito, QR), anulación (sin borrar), listado con filtros y KPIs. El precio se congela en cada `VentaItem`. Cada venta registra qué usuario la hizo (F-02).
 - Celular (F-09): todas las pantallas funcionan a 360 px sin zoom ni desplazamiento de costado. Los estilos del celular están en `wwwroot/css/celular.css`. **Toda pantalla nueva sigue su convención:** las tablas llevan `class="tabla-tarjetas"` y cada celda `data-label` (o `celda-titulo` / `celda-acciones`); las ventanas, `modal-fullscreen-sm-down`. `CelularTests` lo controla.
 - Formato argentino (es-AR fijo): los montos se muestran con `Infrastructure/Formato.cs` ("$1.499,50"). Los formularios se leen con punto decimal (`FormularioConPuntoDecimal`), porque los campos numéricos del navegador lo mandan así.
-- **No tiene:** stock, costos, caja, historial de cambios, reportes ni compras.
+- Historial (F-03, solo la dueña): todo cambio queda con fecha, cuenta, antes y después; las frases van en lenguaje del negocio ("Cambió el precio de … de $1.200,00 a $1.350,00"). Filtros por fecha, cuenta, "Sobre qué" y "Acción". Entrar y salir no se registra; lo que hace el sistema al arrancar figura como "Sistema".
+- **No tiene:** stock, costos, caja, reportes ni compras.
 - Ojo: en la venta, el `PrecioUnitario` llega del formulario y se usa tal cual.
 
 ## Contexto de uso
@@ -114,6 +119,6 @@ La especificación completa, con las features F-01 a F-10, lo que queda fuera de
 
 El alcance, las reglas y el plan por fases ya están en `docs/especificacion.md`; el avance, en `docs/estado.md`.
 
-1. **Fases 0 y 1 cerradas** (14/12/2026). Próxima: **fase 2 — Historial** (F-03), cuando el usuario lo pida.
+1. **Fases 0, 1 y 2 cerradas** (14/12/2026). Próxima: **fase 3 — Costos, precios y ganancia** (F-04, F-08, F-05), cuando el usuario lo pida. El costo nuevo tiene que sumarse a la regla de `Producto` en `ReglasHistorial`.
 2. Cerrar las preguntas pendientes de la dueña. Las fases 4 y 5 no pueden arrancar sin las respuestas sobre stock negativo (pendiente 8 de la especificación) y sueltos (5 y 6).
 3. Al final, los ajustes para producción (ver "Pendientes antes de producción") y el deploy al VPS.

@@ -61,7 +61,8 @@ namespace Valentina_Clear.Tests
                 "/Productos/Index?tab=categorias",
                 "/Productos/Index?tab=marcas",
                 "/Usuarios/Index",
-                "/Locales/Index"
+                "/Locales/Index",
+                "/Historial/Index"
             };
 
             var problemas = new List<string>();

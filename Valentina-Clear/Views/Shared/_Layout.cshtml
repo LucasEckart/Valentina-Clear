@@ -64,6 +64,13 @@
                         <i class="bi bi-person-gear"></i> Usuarios
                     </a>
                 </li>
+
+                @* F-03: el historial también es solo para la dueña. *@
+                <li class="nav-item">
+                    <a class="nav-link" asp-controller="Historial" asp-action="Index">
+                        <i class="bi bi-clock-history"></i> Historial
+                    </a>
+                </li>
             }
 
         </ul>

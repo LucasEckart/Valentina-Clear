@@ -8,7 +8,7 @@
 
 ## Fase actual
 
-**Fase 1 cerrada** (14/12/2026). Próxima: **fase 2 — Historial** (F-03). No se arranca hasta que el usuario lo pida.
+**Fase 2 cerrada** (14/12/2026). Próxima: **fase 3 — Costos, precios y ganancia** (F-04, F-08, F-05). No se arranca hasta que el usuario lo pida.
 
 Pendientes de la dueña que siguen abiertos y bloquean fases futuras: el 8 (stock negativo, fase 4) y los 5, 6, 11 y 12 (sueltos, fase 5). El 10 (categoría o marca desactivadas al vender) quedó como estaba: al vender solo cuenta si el producto está activo.
 
@@ -20,7 +20,7 @@ Pendientes de la dueña que siguen abiertos y bloquean fases futuras: el 8 (stoc
 |---|---|---|---|---|
 | 0 — Puesta al día | F-01, F-02, F-10 (+ reorganización y tests) | Cerrada | Sí: recorrido manual completo (`docs/fase-0-recorrido.md`, A a E) | 14/12/2026 |
 | 1 — Celular | F-09 (+ cultura es-AR, pendiente 16) | Cerrada | Sí: recorrido manual a 360 px (`docs/fase-1-recorrido.md`, A a F) | 14/12/2026 |
-| 2 — Historial | F-03 | Pendiente | — | — |
+| 2 — Historial | F-03 | Cerrada | Sí: recorrido manual (`docs/fase-2-recorrido.md`, A a C) | 14/12/2026 |
 | 3 — Costos, precios y ganancia | F-04, F-08, F-05 | Pendiente | — | — |
 | 4 — Stock de envasados y reposición | F-06 (envasados), F-07 | Pendiente (para arrancar necesita el pendiente 8 de la dueña) | — | — |
 | 5 — Stock de sueltos | F-06 (sueltos) | Pendiente (para arrancar necesita los pendientes 5 y 6 de la dueña) | — | — |
@@ -88,10 +88,33 @@ _Vacío por ahora._
 | D-41 | Los estilos del celular van en `wwwroot/css/celular.css`, aparte de `site.css`. | `site.css` está en una codificación vieja (Windows-1252); así no se toca y lo del celular queda junto. | 14/12/2026 |
 | D-42 | En la nueva venta, en el celular, primero van el buscador y los productos; tipo, medio de pago y cliente van debajo. El total y "Confirmar venta" quedan fijos abajo. En la PC no cambia. | "Vender en pocos pasos: buscar → confirmar → cobrar". Arriba, esos tres campos ocupaban media pantalla antes del buscador. | 14/12/2026 |
 | D-43 | El precio que se cambia dentro de una venta acepta "1.499,50" y también "1499.50" (un solo punto con 1 o 2 cifras es decimal; si no, los puntos son de miles). | Riesgo que marcó el revisor: algunos teclados del celular escriben el punto decimal, y antes "1499.50" se leía como 149950. | 14/12/2026 |
+| D-44 | El historial se captura solo, en `AppDbContext.SaveChangesAsync`: compara cómo estaba cada cosa y cómo queda. Los servicios no anotan nada a mano. | Límite duro de F-03: nunca un cambio sin registro. Si cada servicio anotara a mano, alcanzaría con olvidarse en un método. | 14/12/2026 |
+| D-45 | Los registros se escriben dentro de la transacción, justo antes de confirmarla (`HistorialInterceptor`); si no hay transacción, se abre una. Dentro de una transacción, los cambios a la misma cosa quedan en un solo registro. | El cambio y su registro se guardan juntos o no se guarda ninguno. Crear una cuenta y darle el perfil es una sola acción para la dueña. | 14/12/2026 |
+| D-46 | El historial no se modifica ni se borra: lo impide la app y, en la base, un trigger rechaza `UPDATE`, `DELETE` y `TRUNCATE`. | Límite duro de F-03 y pedido de la dueña (D-07). El trigger lo protege aunque un error de código lo intentara. | 14/12/2026 |
+| D-47 | Todo tipo de dato tiene una decisión de historial en `ReglasHistorial` (regla, caso especial o exclusión con motivo); sin decisión, no se puede guardar. Nada escribe con `ExecuteUpdate`, `ExecuteDelete` ni SQL directo, salvo el bloqueo de dueñas y el contador de ventas. Dos tests lo controlan. | Que costo y stock (fases 3 a 5) no queden afuera del historial por olvido. Hallazgo G-1 del revisor: el seeder actualizaba cuentas sin registro. | 14/12/2026 |
+| D-48 | Entrar y salir del sistema no se registra. | Decisión del usuario: no cambia datos y llenaría el historial. | 14/12/2026 |
+| D-49 | Cada cuenta aparece con su nombre de usuario tal cual; lo que se hace sin sesión (la carga inicial al arrancar) aparece como "Sistema". | Decisión del usuario. | 14/12/2026 |
+| D-50 | Cada registro copia los nombres ("Lavandina Ayudín 1 L", la categoría, la cuenta) y guarda los valores ya en texto del negocio ("$1.350,00"). La contraseña nunca se guarda: solo que cambió. | F-03: el registro conserva sus datos aunque después cambie o se desactive lo que nombra. | 14/12/2026 |
+| D-51 | Filtros del historial: fecha, cuenta, "Sobre qué" (ventas, productos…) y "Acción" (altas, cambios, anulaciones, activó o desactivó). "Anulaciones" incluye "Volvió a confirmar". Anular o desactivar no muestra un antes y un después aparte. | F-03 pide filtro por tipo de acción (hallazgo G-2 del revisor). El usuario aprobó los dos detalles en el recorrido. | 14/12/2026 |
+| D-52 | Lo que pasó antes de la fase 2 no se carga en el historial. | No hay datos reales (D-21) y no hay de dónde sacar quién hizo cada cosa. | 14/12/2026 |
 
 ---
 
 ## Notas de sesión
+
+### 14/12/2026 — Fase 2 (cerrada)
+
+- F-03: historial de todo lo que cambia datos.
+  - Captura automática en `AppDbContext` (`Infrastructure/Historial`: `Bitacora`, `ReglasHistorial`, `NombresHistorial`, `HistorialInterceptor`, `UsuarioActual`). Tabla `Historial` con trigger de solo inserción (migración `Historial`).
+  - Se registran ventas (confirmada, anulada, vuelta a confirmar), productos, categorías, marcas, clientes, cuentas (alta, cambios, perfil, contraseña, local, activar y desactivar), locales, tipos de venta y medios de pago.
+  - Pantalla **Historial**, solo para la dueña, pensada para el celular, con frases del negocio y filtros por fecha, cuenta, "Sobre qué" y "Acción".
+- El seeder ya no actualiza cuentas por fuera de `SaveChangesAsync` (D-47).
+- Tests: 46 (se sumó `HistorialTests`, con 16, y `/Historial/Index` a `CelularTests`).
+- Revisor:
+  - Primera pasada: NO SE PUEDE CERRAR, con 2 graves (escritura del seeder sin registro y falta del filtro por acción). Se corrigieron.
+  - Segunda: LISTA PARA CERRAR, sin hallazgos.
+- Recorrido manual (`docs/fase-2-recorrido.md`): A a C, todo bien. Medición con Chrome sin ventana: el historial no se desplaza de costado a 360 px.
+- Para tener en cuenta en la fase 3: el costo es un campo nuevo de `Producto`; hay que sumarlo a su regla en `ReglasHistorial` (si no, no figura en el historial). La diferencia entre el precio cobrado y el del producto (F-08) va como un dato más del registro de la venta.
 
 ### 13-14/12/2026 — Relevamiento y especificación
 
