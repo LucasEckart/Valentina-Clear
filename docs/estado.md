@@ -18,7 +18,7 @@ Próximo paso: arrancar la **fase 0, por la reorganización del código**. Antes
 
 | Fase | Features | Estado | Entregable mostrado | Cerrada |
 |---|---|---|---|---|
-| 0 — Puesta al día | F-01, F-02 (+ reorganización y tests) | Pendiente | — | — |
+| 0 — Puesta al día | F-01, F-02, F-10 (+ reorganización y tests) | Pendiente | — | — |
 | 1 — Celular | F-09 | Pendiente | — | — |
 | 2 — Historial | F-03 | Pendiente | — | — |
 | 3 — Costos, precios y ganancia | F-04, F-08, F-05 | Pendiente | — | — |
@@ -71,6 +71,7 @@ _Vacío por ahora._
 | D-24 | La reorganización del código va fusionada con F-01 y F-02 en la fase 0. | Sola no tendría entregable visible nuevo ("anda igual que antes"). | 14/12/2026 |
 | D-25 | La fase de stock se dividió en dos: 4 (envasados y reposición) y 5 (sueltos). | Lo de sueltos depende de respuestas de la dueña (bidones, litros, envasado). Separado, no bloquea el stock de envasados. | 14/12/2026 |
 | D-26 | Cada fase se cierra con la checklist de `CLAUDE.md`: compose sano, prueba manual, revisor, segunda pasada del revisor, actualizar este archivo y respaldo. | Definición del usuario. | 14/12/2026 |
+| D-27 | Catálogo simple (F-10): se elimina el producto base y cada producto es lo que se vende ("Lavandina Ayudín 1 L"). Categoría obligatoria; marca y tamaño opcionales; un solo formulario de carga, con alta de categoría o marca sin salir de él. Un nombre repetido genera un aviso, no un bloqueo; el código de barras no se puede repetir. Va en la fase 0. | El modelo de cuatro entidades es de catálogos grandes. Acá obligaba a hasta 4 pasos en 4 pantallas para cargar un producto, "producto" no significaba lo mismo para la dueña que para el sistema, y los sueltos exigían inventar una marca. Se hace ahora porque no hay datos reales (D-21) y las fases 3 a 5 cuelgan costo, stock e historial de esta entidad. | 14/12/2026 |
 
 ---
 
@@ -98,3 +99,18 @@ _Vacío por ahora._
   - El sistema nunca se queda sin un Admin activo.
   - Los usuarios se desactivan en lugar de borrarse.
 - En una copia vieja en WSL (`/home/luki/valentina_clear`) quedaron `CLAUDE.md` y `docs/relevamiento.md`, del momento en que se pensaba reescribir en Node. No se usan.
+
+### 14/12/2026 — Catálogo simple
+
+- Se revisó el modelo del catálogo (Categoría → Producto base → Presentación, con Marca aparte) y se decidió simplificarlo (D-27, F-10). La especificación pasó a borrador 2: se agregó F-10, se incorporó a la fase 0 y se cambió "presentación" por "producto" en F-03, F-04, F-06, F-07, F-08 y en la fase 3.
+- La sección 3 de la especificación decía "cuatro niveles en fila"; se corrigió: la marca es una lista aparte que se combina en la presentación.
+- Queda un pendiente para el usuario (pendiente 10): si al desactivar una categoría o una marca sus productos se siguen ofreciendo al vender. Hoy el buscador de la venta filtra solo por el `Activo` de la presentación.
+- No se tocó código.
+
+### 14/12/2026 — Catálogo del negocio
+
+- Se revisó el catálogo del negocio (29 imágenes). El usuario confirmó que es viejo (precios desactualizados), pero que los productos son los vigentes, y que **hay un solo local**, aunque el catálogo mencione dos sucursales. El resumen quedó en `CLAUDE.md`, en "Contexto de uso".
+- El catálogo confirma F-10: los artículos son una lista plana, y la marca es opcional y secundaria.
+- Contesta en parte el pendiente 5 (sueltos en tamaños fijos, con precio por tamaño) y suma los pendientes 11 a 13 de la especificación.
+- **Propuesta para la fase 5, no decidida:** un "granel" opcional al que apuntan los productos sueltos. Cada tamaño es un producto normal con su precio, y al venderse descuenta sus litros del granel. Depende de los pendientes 5, 11 y 12.
+- Idea, fuera de alcance por ahora: hacer la carga inicial (unos 300 a 350 productos) importando una planilla armada desde el catálogo.

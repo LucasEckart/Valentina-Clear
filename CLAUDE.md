@@ -6,7 +6,7 @@ Sistema de gestión para un **comercio minorista de artículos de limpieza**: un
 
 - **Al arrancar cada sesión, leer [docs/estado.md](docs/estado.md)** (fase actual, avance y decisiones). Actualizarlo al cerrar cada fase.
 - Hablar en español rioplatense.
-- **Estamos en la etapa de especificación: no escribir código hasta que el usuario lo pida.**
+- Se trabaja por fases (ver `docs/especificacion.md`, sección 8). No arrancar una fase ni escribir código de una fase futura sin que el usuario lo pida.
 - Mantener este archivo actualizado a medida que se decidan cosas (decisiones, respuestas, pendientes).
 - La dueña no se lleva bien con los sistemas y usa sobre todo el celular: cada decisión de diseño se evalúa pensando en ella (ver "Criterios de diseño").
 
@@ -14,7 +14,7 @@ Sistema de gestión para un **comercio minorista de artículos de limpieza**: un
 
 Una fase no está cerrada hasta completar todos los pasos, en este orden:
 
-1. [ ] `docker compose up` con los cuatro servicios sanos. **[A CONFIRMAR]** Hoy el compose tiene dos servicios (`db` y `app`), y `app` no tiene healthcheck.
+1. [ ] `docker compose up` con todos los servicios sanos: `docker compose ps` muestra `db` y `app` como **(healthy)**. La app expone `/salud` (responde 200 si llega a la base).
 2. [ ] Prueba manual del entregable visible de la fase (ver la tabla de la sección 8 de `docs/especificacion.md`).
 3. [ ] Correr el revisor (subagente `revisor-spec`, en `.claude/agents/revisor-spec.md`) y resolver los hallazgos.
 4. [ ] Volver a correr el revisor: tiene que dar **LISTA PARA CERRAR**.
@@ -25,26 +25,28 @@ Una fase no está cerrada hasta completar todos los pasos, en este orden:
 
 - ASP.NET Core MVC sobre .NET 10, con vistas Razor renderizadas en el servidor.
 - EF Core 10 + Npgsql → PostgreSQL 17.
-- ASP.NET Identity (roles hoy: Admin, Moderador, Usuario).
-- Docker Compose: servicios `db` y `app`. Las claves de Data Protection van en el volumen `dpkeys`; las migraciones se aplican al arrancar (`MigrateAsync`).
+- ASP.NET Identity con dos roles: `Admin` (la dueña) y `Usuario` (la cuenta del local). Constantes en `Infrastructure/Identity/Roles.cs`.
+- Toda escritura pasa por un servicio (`Application/Servicios`); los controllers no usan `AppDbContext`. Los errores de negocio se lanzan como `ReglaNegocioException` y los convierte en mensaje `ManejoErroresFilter`.
+- Tests de integración en `Valentina-Clear.Tests` (xUnit + WebApplicationFactory) contra el Postgres del compose, en una base temporal: `dotnet test Valentina-Clear.Tests`.
+- Docker Compose (corre dentro de WSL): servicios `db` (publicado en `127.0.0.1:5433`, porque en Windows el 5432 lo ocupa otro Postgres) y `app` (puerto 8080). Las claves de Data Protection van en el volumen `dpkeys`; las migraciones se aplican al arrancar (`MigrateAsync`). Los dos servicios tienen healthcheck (`app` usa `/salud`).
 - Fechas: se guardan en UTC (timestamptz) y se muestran en hora de Argentina con `Infrastructure/Fechas.cs`.
 
 ### Pendientes antes de producción (VPS)
 
 - `UseForwardedHeaders` con `KnownNetworks`/`KnownProxies` vaciados (la app corre detrás de un proxy HTTPS).
-- En `docker-compose.yml`: sacar el puerto 5432 público y atar la app a `127.0.0.1:8080` (Docker se saltea UFW).
+- En `docker-compose.yml`: atar la app a `127.0.0.1:8080` (Docker se saltea UFW). La base ya está atada a `127.0.0.1`.
 - Contraseña del admin fija en `IdentitySeeder.cs` (`Admin123!`): pasarla a variable de entorno.
 - Fijar la cultura `es-AR` (en Linux, los montos salen con formato invariante).
 - Build pesado en un VPS chico: agregar swap o compilar la imagen afuera.
 
 ## Qué hace la app hoy
 
-- Login y roles; cada usuario pertenece a un local (el admin no).
-- Locales: alta, edición, activar/desactivar (solo el admin).
-- Catálogo: Categoría → Producto base → SKU (marca + tamaño, por ejemplo "Lavandina Ayudín 1 L"), con código de barras opcional y precio de venta.
+- Login con dos perfiles; todos los usuarios, la dueña incluida, trabajan en el local único. La dueña administra usuarios (alta, edición, activar/desactivar; nunca se borran ni puede quedar sin dueña activa).
+- Locales: la pantalla existe pero está oculta (sin entrada en el menú) mientras haya un solo local.
+- Catálogo: Categoría → Producto base → Presentación (en el código, `ProductoSku`: marca + tamaño, por ejemplo "Lavandina Ayudín 1 L"), con código de barras opcional y precio de venta. La marca es una lista aparte que se combina en la presentación. En pantalla nunca se dice "SKU". **Va a cambiar en la fase 0** a un solo nivel de producto (F-10, D-27).
 - Clientes: número, nombre, apellido, celular, email y notas.
-- Ventas: número correlativo por local (atómico con `ON CONFLICT ... RETURNING`), cliente opcional, tipo (En local / Envío), un medio de pago (Efectivo, Transferencia, Débito, Crédito, QR), anulación (sin borrar), listado con filtros y KPIs. El precio se congela en cada `VentaItem`.
-- **No tiene:** stock, costos, caja, usuario que hizo la venta, historial de cambios, reportes ni compras.
+- Ventas: número correlativo por local (atómico con `ON CONFLICT ... RETURNING`), cliente opcional, tipo (En local / Envío), un medio de pago (Efectivo, Transferencia, Débito, Crédito, QR), anulación (sin borrar), listado con filtros y KPIs. El precio se congela en cada `VentaItem`. Cada venta registra qué usuario la hizo (F-02).
+- **No tiene:** stock, costos, caja, historial de cambios, reportes ni compras.
 - Ojo: en la venta, el `PrecioUnitario` llega del formulario y se usa tal cual.
 
 ## Contexto de uso
@@ -52,6 +54,10 @@ Una fase no está cerrada hasta completar todos los pasos, en este orden:
 - Un solo local, con una **PC** en el mostrador, donde se vende.
 - Atiende **una empleada**, que se hace cargo del local.
 - La **dueña** usa mucho más el **celular** que la PC.
+- **Catálogo del negocio** (imágenes en [docs/catalogo/](docs/catalogo/), revisado el 14/12/2026): es viejo, con precios desactualizados, pero los productos son los vigentes. Menciona dos sucursales, pero **hoy hay un solo local** (confirmado por el usuario). Tiene unos 300 a 350 productos en dos grupos:
+  - **Líquidos sueltos:** líneas genéricas por calidad (ECO, PREMIUM, ULTRA), en tamaños fijos (1/4, 1/2, 1 y 5 L), con precio propio por tamaño y no proporcional. "Ariel", "Skip" o "Cif" son tipos o aromas que no cambian el precio, no marcas. El cliente trae su envase o compra un bidón aparte.
+  - **Artículos:** lista plana de nombre y precio. La marca aparece solo a veces, y el tamaño va dentro del nombre.
+  - Los rubros del catálogo (Lavado de ropa, Cocina y vajilla, Papeles, Bolsas, Bazar, etc.) sirven como categorías.
 
 ## Criterios de diseño
 
@@ -74,8 +80,9 @@ Una fase no está cerrada hasta completar todos los pasos, en este orden:
 - **Costo:** se carga a mano.
 - **Deploy al VPS:** es lo último; está fuera de alcance por ahora.
 - **Antes de las features se aplica toda la reorganización del código** (fase 0 de la especificación).
+- **Catálogo simple:** no hay producto base; cada producto es lo que se vende ("Lavandina Ayudín 1 L"), con categoría obligatoria y marca y tamaño opcionales. Se carga en un solo formulario. Va en la fase 0 (F-10).
 
-La especificación completa, con las features F-01 a F-09, lo que queda fuera de alcance y las fases, está en @docs/especificacion.md.
+La especificación completa, con las features F-01 a F-10, lo que queda fuera de alcance y las fases, está en @docs/especificacion.md.
 
 ## Respuestas de la dueña (audio del 13/12/2026)
 
@@ -98,6 +105,9 @@ La especificación completa, con las features F-01 a F-09, lo que queda fuera de
 5. Sueltos: ¿compra en bidones (de 5 o 20 L) y vende por litro? (Define si el stock se cuenta en bidones o en litros.)
 6. ¿Envasa ella? Por ejemplo, ¿pasa producto suelto a botellas de 1 L y las vende como envasado? (Si lo hace, el stock tiene que descontar los litros al armar las botellas.)
 7. Cuando dice "contabilidad": ¿solo ventas, costos y ganancia, o también gastos del local (alquiler, luz, sueldos)?
+8. Sueltos: ¿solo en los tamaños del catálogo o también por cantidad libre?
+9. ¿El stock de líquidos se cuenta por aroma o tipo, o por línea?
+10. ¿Venden también a revendedores, con otra lista de precios?
 
 ## Próximos pasos
 

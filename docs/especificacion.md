@@ -1,6 +1,6 @@
 # Valentina Clear — Especificación
 
-Versión: borrador 1 · 14/12/2026
+Versión: borrador 2 · 14/12/2026 (se suma F-10, catálogo simple)
 
 Convenciones:
 
@@ -37,6 +37,7 @@ Objetivos:
 | Servicios de aplicación (`Application/Servicios`) | [CAMBIA] | Hoy los tienen Clientes, Locales y Ventas. Se suman Productos, Usuarios, Historial y Stock. Toda escritura pasa por un servicio.                           |
 | Manejo de errores                                    | [CAMBIA] | Hoy conviven `ServiceResult` (sin uso) y `InvalidOperationException`. Se usa una única excepción de regla de negocio y se elimina `ServiceResult`. |
 | JavaScript (`wwwroot/js/site.js`, 1455 líneas)    | [CAMBIA] | Se separa en un archivo por módulo.                                                                                                                       |
+| Catálogo de productos                                | [CAMBIA] | Hoy: Categoría → Producto base → Presentación (`ProductoSku`), con la marca como lista aparte. Pasa a un solo nivel de producto, con categoría y marca como listas (F-10). |
 | Proyecto de tests                                    | [NUEVO]  | Tests de integración contra PostgreSQL real para venta, anulación, stock e historial.                                                                    |
 | Historial (auditoría)                               | [NUEVO]  | Tabla de solo inserción. Se escribe en la misma transacción que el cambio.                                                                               |
 | Stock por movimientos                                | [NUEVO]  | El saldo es la suma de los movimientos; nunca un número que se edita a mano.                                                                              |
@@ -53,7 +54,7 @@ Estructura del código tras la fase 0:
 
 - **Ingreso al sistema** con usuario y contraseña. Cada usuario pertenece a un local, salvo el Admin, que no tiene local.
 - **Locales:** alta, edición y activar/desactivar, solo para Admin. Al crear un local se crea su cuenta de usuario.
-- **Productos**, organizados en cuatro niveles: Categoría → Producto base → Marca → Presentación (SKU: marca + tamaño, por ejemplo "Lavandina Ayudín 1 L"). Cada presentación tiene un código de barras opcional y un precio de venta. Todo se puede activar y desactivar. Solo se puede borrar lo que no está en uso.
+- **Productos**, organizados en tres niveles: Categoría → Producto base → Presentación (en el código, `ProductoSku`). La marca es una lista aparte, que se combina en la presentación: producto base + marca + tamaño, por ejemplo "Lavandina Ayudín 1 L". Lo que se vende es la presentación, que tiene un código de barras opcional y un precio de venta. Todo se puede activar y desactivar. **[CAMBIA]** Desde la fase 0, el catálogo pasa a un solo nivel de producto (F-10). **[CAMBIA]** Antes se podía borrar lo que no estaba en uso; desde la fase 0 no se borra nada, solo se desactiva.
 - **Clientes:** número automático, nombre, apellido, celular, email y notas.
 - **Ventas:**
   - Número correlativo por local y cliente opcional.
@@ -134,7 +135,7 @@ Estructura del código tras la fase 0:
 
 - Registra toda acción que cambia datos, entre otras:
   - Ventas confirmadas, anuladas y vueltas a confirmar.
-  - Altas, cambios, activaciones y bajas de productos, categorías, marcas, presentaciones, clientes y usuarios.
+  - Altas, cambios, activaciones y bajas de productos, categorías, marcas, clientes y usuarios.
   - Cambios de precio y de costo.
   - Movimientos de stock.
 - Cada registro guarda la fecha y hora, quién lo hizo, qué hizo, sobre qué cosa, y **cómo estaba antes y cómo quedó**.
@@ -160,7 +161,7 @@ Estructura del código tras la fase 0:
 
 **Qué hace.**
 
-- Cada presentación tiene un **costo**, cargado a mano.
+- Cada producto tiene un **costo**, cargado a mano.
 - El costo se edita igual que el precio, y cada cambio queda en el historial (F-03).
 - En la lista de productos se ven el costo, el precio y la diferencia entre los dos.
 - Los productos sin costo cargado se distinguen a simple vista, y se pueden filtrar para ver cuáles faltan.
@@ -173,7 +174,7 @@ Estructura del código tras la fase 0:
 
 **Cómo se ve que funciona.**
 
-- Se carga el costo de una presentación y aparece en la lista con su diferencia.
+- Se carga el costo de un producto y aparece en la lista con su diferencia.
 - Se filtra por "sin costo" y aparecen las que faltan.
 
 ---
@@ -210,7 +211,7 @@ Estructura del código tras la fase 0:
 
 **Qué hace.**
 
-- Cada presentación tiene un stock. El stock es la **suma de sus movimientos**:
+- Cada producto tiene un stock. El stock es la **suma de sus movimientos**:
   - **Venta:** descuenta.
   - **Anulación:** devuelve.
   - **Volver a confirmar una venta:** descuenta otra vez.
@@ -240,7 +241,7 @@ Estructura del código tras la fase 0:
 
 **Qué hace.**
 
-- Cada presentación puede tener un **stock mínimo**, que es opcional.
+- Cada producto puede tener un **stock mínimo**, que es opcional.
 - Hay una pantalla **"Para reponer"** con los productos cuyo stock está en el mínimo o por debajo. Muestra cuánto hay y cuál es el mínimo, y se ordena por urgencia.
 - La pantalla de inicio indica cuántos productos hay para reponer y lleva a esa lista.
 
@@ -262,7 +263,7 @@ Estructura del código tras la fase 0:
 
 **Qué hace.**
 
-- **En el producto:** el precio de una presentación se cambia desde la lista de productos, sin entrar a un formulario largo. Cada cambio queda en el historial.
+- **En el producto:** el precio de un producto se cambia desde la lista de productos, sin entrar a un formulario largo. Cada cambio queda en el historial.
 - **En la venta:** el precio aparece cargado desde el producto y se puede modificar para esa venta. Cuando el precio cobrado difiere del precio del producto, el historial lo registra: precio del producto, precio cobrado y cuenta.
 - El servidor siempre conoce el precio del producto. El precio de la venta no se toma a ciegas desde el formulario.
 
@@ -303,6 +304,44 @@ Estructura del código tras la fase 0:
 
 ---
 
+### F-10 — Catálogo simple: un producto es lo que se vende
+
+**Para qué sirve.** Que cargar un producto nuevo sea un solo paso, también desde el celular, y que "producto" signifique lo mismo para la dueña que para el sistema: "Lavandina Ayudín 1 L".
+
+**Qué hace.**
+
+- El catálogo tiene un solo nivel de producto, y cada producto es algo que se vende.
+- Desaparece el producto base. Las categorías y las marcas se mantienen como listas.
+- Cada producto tiene:
+  - Nombre, obligatorio.
+  - Categoría, obligatoria.
+  - Marca, opcional (por ejemplo, un producto suelto puede no tenerla).
+  - Tamaño (cantidad y unidad), opcional.
+  - Código de barras, opcional.
+  - Precio de venta, como hoy.
+  - Las fases 3, 4 y 5 le suman costo, stock mínimo y los datos para la venta suelta.
+- Se carga en **un solo formulario**. La categoría y la marca se eligen con un buscador que permite crear una nueva sin salir del formulario.
+- El nombre lo escribe quien carga el producto. Si se completan marca y tamaño, el formulario propone un nombre, que se puede editar.
+- La lista de productos se busca por nombre y se filtra por categoría y por marca.
+
+**Límites duros.**
+
+- Dos productos no pueden tener el mismo código de barras.
+- Si ya existe un producto con el mismo nombre, sin distinguir mayúsculas ni acentos, el sistema lo avisa antes de guardar.
+- Productos, categorías y marcas no se borran: se desactivan.
+- Un producto inactivo no aparece al vender.
+- Al desactivar una categoría o una marca, ¿sus productos se siguen ofreciendo al vender? **[A CONFIRMAR]** (pendiente 10).
+- En pantalla nunca aparecen "producto base", "presentación" ni "SKU".
+
+**Cómo se ve que funciona.**
+
+- Desde el formulario de producto se carga "Suavizante Vivere 900 ml": se elige una categoría existente y se crea la marca "Vivere" sin salir del formulario.
+- El producto aparece en la lista, y al vender se encuentra escribiendo "suav".
+- Al cargar otro "suavizante vivere 900 ml", aparece el aviso de que ya existe.
+- Se carga un producto sin marca.
+
+---
+
 ## 5. Fuera de alcance
 
 No se construye en esta etapa. Los ítems marcados [A CONFIRMAR] dependen de una respuesta de la dueña.
@@ -340,11 +379,21 @@ Con la dueña:
 2. ¿Fía a clientes?
 3. ¿Cuenta la plata al cerrar? ¿Quién la cuenta?
 4. ¿Cómo compra la mercadería? ¿A qué proveedores, cada cuánto, con factura o remito?
-5. Sueltos: ¿compra en bidones y vende por litro? ¿El stock se cuenta en litros o en bidones?
+5. Sueltos: ¿compra en bidones y vende por litro? ¿El stock se cuenta en litros o en bidones? (Respuesta parcial, por el catálogo: venden en tamaños fijos con precio propio por tamaño, en el envase del cliente o en un bidón que se vende aparte. Falta saber cómo compran.)
 6. ¿Envasa ella? ¿Pasar producto suelto a botellas tiene que descontar litros?
 7. "Contabilidad": ¿incluye gastos del local?
 8. Si una venta deja el stock en negativo, ¿se permite o se bloquea?
 9. ¿Cómo hacen los envíos? ¿Hace falta registrar algo más que el tipo de venta?
+
+Con el usuario:
+
+10. Al desactivar una categoría o una marca, ¿sus productos se siguen ofreciendo al vender? (F-10)
+
+Con la dueña (surgen del catálogo del negocio, 14/12/2026):
+
+11. Los sueltos, ¿se venden solo en los tamaños del catálogo (1/4, 1/2, 1 y 5 L, y 10 L en promo) o también por cantidad libre (por ejemplo, 2 L servidos)?
+12. El stock de líquidos, ¿se cuenta por aroma o tipo (un bidón por aroma) o por línea (por ejemplo, "Jabón para ropa ECO")?
+13. ¿Venden también a revendedores, con otra lista de precios?
 
 ---
 
@@ -356,9 +405,9 @@ Cada fase se cierra con la checklist de cierre de [CLAUDE.md](../CLAUDE.md).
 
 | Fase | Contenido | ENTREGABLE VISIBLE | Features |
 |---|---|---|---|
-| **0 — Puesta al día** | Reorganización del código: servicios para Productos y Usuarios; controllers sin acceso directo a la base; una sola forma de manejar errores; namespace alineado con la carpeta; `site.js` separado por módulo; `_ProductosModals` partido; proyecto de tests. Roles Admin y Usuario; administración de usuarios; el Admin puede vender; pantalla de Locales oculta; usuario registrado en cada venta. | Con la cuenta del local, el menú no muestra Usuarios. Como Admin, sí lo muestra, y desde ahí se crea y se desactiva un usuario. El Admin hace una venta. El listado de ventas muestra qué cuenta hizo cada una. Todas las pantallas actuales se recorren con una lista de comprobación y funcionan igual que antes. Los tests corren y pasan, y la salida se ve en la consola. | F-01, F-02 |
+| **0 — Puesta al día** | Reorganización del código: servicios para Productos y Usuarios; controllers sin acceso directo a la base; una sola forma de manejar errores; namespace alineado con la carpeta; `site.js` separado por módulo; `_ProductosModals` partido; proyecto de tests. Roles Admin y Usuario; administración de usuarios; el Admin puede vender; pantalla de Locales oculta; usuario registrado en cada venta. Catálogo simple: un solo nivel de producto, sin producto base, cargado desde un solo formulario. | Con la cuenta del local, el menú no muestra Usuarios. Como Admin, sí lo muestra, y desde ahí se crea y se desactiva un usuario. El Admin hace una venta. El listado de ventas muestra qué cuenta hizo cada una. Se carga "Suavizante Vivere 900 ml" desde un solo formulario, creando la marca en el momento, y se vende. Todas las pantallas actuales se recorren con una lista de comprobación y funcionan igual que antes, salvo el catálogo, que cambia según F-10. Los tests corren y pasan, y la salida se ve en la consola. | F-01, F-02, F-10 |
 | **1 — Celular** | Adaptar al celular todas las pantallas existentes. Desde acá, toda pantalla nueva se construye ya adaptada. | En un celular (o el modo celular del navegador, a 360 px): se hace una venta, se edita un producto, se busca un cliente y se administra un usuario, sin hacer zoom ni desplazarse de costado. | F-09 |
 | **2 — Historial** | Registro de todo lo que cambia datos, en la misma transacción que el cambio, sin posibilidad de borrarlo. Pantalla de historial para el Admin, con filtros. | Con la cuenta del local se cambia un producto, se anula una venta y se edita un cliente. El Admin abre el historial en el celular y ve las tres acciones, con hora, cuenta, valor anterior y valor nuevo. Con la cuenta del local, el historial no aparece y su dirección da "Acceso denegado". | F-03 |
-| **3 — Costos, precios y ganancia** | Costo por presentación y filtro "sin costo"; cambio rápido de precio; precio editable en la venta, comparado en el servidor; costo congelado en cada ítem; ganancia por venta, por período y por producto. | Se carga un costo de $800 a un producto de $1.200. Se venden 2, cobrando uno con precio modificado. El detalle de la venta muestra la ganancia; la vista por producto también. El historial muestra la diferencia de precio. Al anular la venta, su ganancia desaparece de los totales. | F-04, F-08, F-05 |
+| **3 — Costos, precios y ganancia** | Costo por producto y filtro "sin costo"; cambio rápido de precio; precio editable en la venta, comparado en el servidor; costo congelado en cada ítem; ganancia por venta, por período y por producto. | Se carga un costo de $800 a un producto de $1.200. Se venden 2, cobrando uno con precio modificado. El detalle de la venta muestra la ganancia; la vista por producto también. El historial muestra la diferencia de precio. Al anular la venta, su ganancia desaparece de los totales. | F-04, F-08, F-05 |
 | **4 — Stock de envasados y reposición** | Stock por movimientos (ingreso, venta, anulación, nueva confirmación, ajuste con motivo) para productos envasados. Stock mínimo, pantalla "Para reponer" y aviso en el inicio. **Para arrancar necesita:** respuesta de la dueña sobre si se permite el stock negativo (pendiente 8). | Se ingresan 10 unidades y se venden 3: el producto muestra 7. Se anula la venta: muestra 10. Se ve la lista de movimientos. Con mínimo 8 y stock 7, el producto aparece en "Para reponer" y el inicio lo avisa. Se ingresan 5 unidades y desaparece de la lista. | F-06 (envasados), F-07 |
 | **5 — Stock de sueltos** | Stock de productos sueltos según cómo compran y venden. **Para arrancar necesita:** respuestas de la dueña sobre bidones, litros y envasado (pendientes 5 y 6). El contenido exacto se define con esas respuestas. | Se ingresa mercadería suelta y se vende una cantidad fraccionada (por ejemplo 0,5 L). El stock del producto suelto se actualiza en la unidad acordada y se ve su lista de movimientos. | F-06 (sueltos) |
