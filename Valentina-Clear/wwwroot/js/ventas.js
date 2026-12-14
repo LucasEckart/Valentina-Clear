@@ -1,0 +1,736 @@
+// ventas.js - Pantalla Ventas: modal de nueva venta, detalle y anular/reactivar.
+
+
+//------------------------------//------------------------------//-----------------------------------
+//------------------------------//------------------------------//-----------------------------------
+//------------------------------//------------------------------//-----------------------------------
+
+// =========================
+// Ventas - Modal Nueva Venta
+// =========================
+window.VentasModal = (function () {
+    function init() {
+        const modalEl = document.getElementById("modalNuevaVenta");
+        if (!modalEl) return;
+
+        // -------------------------
+        // Estado
+        // -------------------------
+        const items = [];
+        let selectedSku = null;
+        let selectedClienteId = null;
+
+        // -------------------------
+        // DOM
+        // -------------------------
+        const body = document.getElementById("itemsBody");
+        const totalEl = document.getElementById("ventaTotal");
+        const btnConfirmar = document.getElementById("btnConfirmar");
+
+        const skuInput = document.getElementById("skuSearch");
+        const skuResults = document.getElementById("skuResults");
+        const qtyInput = document.getElementById("skuCantidad");
+
+        const clienteInput = document.getElementById("clienteSearch");
+        const clienteResults = document.getElementById("clienteResults");
+
+        const btnAgregar = document.getElementById("btnAgregar");
+
+        // Si faltan piezas clave del modal, salimos sin romper
+        if (
+            !body ||
+            !totalEl ||
+            !btnConfirmar ||
+            !skuInput ||
+            !skuResults ||
+            !qtyInput ||
+            !clienteInput ||
+            !clienteResults ||
+            !btnAgregar
+        ) {
+            return;
+        }
+
+        // -------------------------
+        // Utils
+        // -------------------------
+        const money = (v) =>
+            "$" + Number(v ?? 0).toLocaleString("es-AR", { minimumFractionDigits: 2 });
+
+        function clearList(el) {
+            if (!el) return;
+            el.innerHTML = "";
+            el.style.display = "none";
+        }
+        function showList(el) {
+            if (!el) return;
+            el.style.display = "block";
+        }
+
+        function normalizeNumber(input) {
+            // permite "2500", "2.500", "2,500" (AR)
+            const raw = (input ?? "").toString().trim();
+            if (!raw) return NaN;
+            const normalized = raw.replace(/\./g, "").replace(",", ".");
+            return Number(normalized);
+        }
+
+        function round2(n) {
+            return Math.round(Number(n || 0) * 100) / 100;
+        }
+
+        function recalc() {
+            let total = 0;
+
+            for (const it of items) {
+                it.subtotal = round2(Number(it.cantidad) * Number(it.precio));
+                total += it.subtotal;
+            }
+
+            total = round2(total);
+            totalEl.innerText = money(total);
+
+            // Confirmar habilitado si hay items y todos tienen precio/cant válidos
+            btnConfirmar.disabled =
+                items.length === 0 ||
+                items.some(
+                    (x) =>
+                        !x.precio ||
+                        x.precio <= 0 ||
+                        !x.cantidad ||
+                        Number(x.cantidad) <= 0
+                );
+        }
+
+        function render() {
+            body.innerHTML = "";
+
+            items.forEach((it, idx) => {
+                it.subtotal = round2(Number(it.cantidad) * Number(it.precio));
+
+                // =========================================================
+                // [AGREGADO] Marca visual si el producto NO tiene precio
+                // - badge "Sin precio"
+                // - precio en rojo y negrita
+                // - fila resaltada (table-warning)
+                // =========================================================
+                const sinPrecio = !it.precio || Number(it.precio) <= 0;
+                // =========================================================
+
+                const tr = document.createElement("tr");
+
+                // [AGREGADO] resaltar fila si falta precio
+                if (sinPrecio) tr.classList.add("table-warning");
+
+                tr.innerHTML = `
+          <td>${it.display}</td>
+
+          <td class="text-center">
+            <input type="number"
+                   class="form-control form-control-sm text-center"
+                   style="max-width:90px; margin:auto"
+                   min="1" step="1"
+                   data-qty="${idx}"
+                   value="${it.cantidad}">
+          </td>
+
+          <td class="text-end">
+            <div class="d-flex justify-content-end align-items-center gap-2">
+
+              ${
+                    // [AGREGADO] badge si falta precio
+                    sinPrecio
+                        ? `<span class="badge bg-danger-subtle text-danger border border-danger-subtle">Sin precio</span>`
+                        : ``
+                    }
+
+              <span class="precio-text ${
+                    // [AGREGADO] estilo del precio si falta precio
+                    sinPrecio ? "text-danger fw-semibold" : ""
+                    }" data-price-text="${idx}">${money(it.precio)}</span>
+
+              <input type="text"
+                     class="form-control form-control-sm text-end d-none"
+                     style="max-width:120px"
+                     inputmode="decimal"
+                     data-price-input="${idx}"
+                     value="${Number(it.precio || 0).toLocaleString("es-AR", {
+                        minimumFractionDigits: 2,
+                    })}">
+
+              <button type="button"
+                      class="btn btn-sm btn-link p-0"
+                      title="Editar precio"
+                      data-edit-price="${idx}">✏️</button>
+
+              <button type="button"
+                      class="btn btn-sm btn-success p-0 d-none"
+                      style="width:28px; height:28px"
+                      title="Guardar"
+                      data-save-price="${idx}">✓</button>
+
+              <button type="button"
+                      class="btn btn-sm btn-outline-secondary p-0 d-none"
+                      style="width:28px; height:28px"
+                      title="Cancelar"
+                      data-cancel-price="${idx}">✕</button>
+            </div>
+          </td>
+
+          <td class="text-end fw-semibold">${money(it.subtotal)}</td>
+
+          <td class="text-end">
+            <button type="button"
+                    class="btn btn-sm btn-outline-danger"
+                    data-remove="${idx}"
+                    title="Quitar">🗑</button>
+          </td>
+        `;
+                body.appendChild(tr);
+            });
+
+            recalc();
+        }
+
+        // -------------------------
+        // Debounce
+        // -------------------------
+        function debounce(fn, ms = 250) {
+            let t = null;
+            return (...args) => {
+                clearTimeout(t);
+                t = setTimeout(() => fn(...args), ms);
+            };
+        }
+
+        // -------------------------
+        // SKU Autocomplete
+        // -------------------------
+        const fetchSkus = debounce(async () => {
+            const term = (skuInput.value || "").trim();
+            if (term.length < 2) {
+                clearList(skuResults);
+                return;
+            }
+
+            const res = await fetch(
+                `/Ventas/BuscarSkus?term=${encodeURIComponent(term)}&take=20`,
+                {
+                    headers: { "X-Requested-With": "XMLHttpRequest" },
+                }
+            );
+
+            if (!res.ok) {
+                clearList(skuResults);
+                return;
+            }
+
+            const data = await res.json();
+            skuResults.innerHTML = "";
+
+            if (!data || data.length === 0) {
+                clearList(skuResults);
+                return;
+            }
+
+            data.forEach((x) => {
+                const id = x.id ?? x.Id;
+                const display = x.display ?? x.Display;
+                const precioSugerido = x.precioSugerido ?? x.PrecioSugerido ?? null;
+
+                const a = document.createElement("button");
+                a.type = "button";
+                a.className = "list-group-item list-group-item-action";
+                a.innerHTML = `
+          <div class="d-flex justify-content-between">
+            <div class="fw-semibold">${display}</div>
+            <div class="text-muted small">${precioSugerido ? money(precioSugerido) : "sin precio"
+                    }</div>
+          </div>
+        `;
+
+                a.addEventListener("click", () => {
+                    selectedSku = { id, display, precio: precioSugerido };
+                    skuInput.value = display;
+                    clearList(skuResults);
+                });
+
+                skuResults.appendChild(a);
+            });
+
+            showList(skuResults);
+        }, 250);
+
+        skuInput.addEventListener("input", () => {
+            selectedSku = null;
+            fetchSkus();
+        });
+
+        skuInput.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") clearList(skuResults);
+            if (e.key === "Enter" && selectedSku) {
+                e.preventDefault();
+                btnAgregar.click();
+            }
+        });
+
+        skuInput.addEventListener("blur", () => {
+            setTimeout(() => clearList(skuResults), 200);
+        });
+
+        // -------------------------
+        // Cliente Autocomplete
+        // -------------------------
+        const fetchClientes = debounce(async () => {
+            const term = (clienteInput.value || "").trim();
+            if (term.length < 2) {
+                clearList(clienteResults);
+                return;
+            }
+
+            const res = await fetch(
+                `/Ventas/BuscarClientes?term=${encodeURIComponent(term)}&take=20`,
+                {
+                    headers: { "X-Requested-With": "XMLHttpRequest" },
+                }
+            );
+
+            if (!res.ok) {
+                clearList(clienteResults);
+                return;
+            }
+
+            const data = await res.json();
+            clienteResults.innerHTML = "";
+
+            if (!data || data.length === 0) {
+                clearList(clienteResults);
+                return;
+            }
+
+            data.forEach((x) => {
+                const id = x.Id ?? x.id;
+                const numero = x.NumeroCliente ?? x.numeroCliente ?? "";
+                const nombre = x.NombreCompleto ?? x.nombreCompleto ?? "";
+                const display = `${numero} · ${nombre}`.trim();
+
+                const a = document.createElement("button");
+                a.type = "button";
+                a.className = "list-group-item list-group-item-action";
+                a.innerHTML = `
+          <div class="d-flex justify-content-between align-items-center">
+            <div class="fw-semibold">${nombre}</div>
+            <div class="text-muted small">${numero}</div>
+          </div>
+        `;
+
+                a.addEventListener("click", () => {
+                    selectedClienteId = id;
+                    clienteInput.value = display;
+                    clearList(clienteResults);
+                });
+
+                clienteResults.appendChild(a);
+            });
+
+            showList(clienteResults);
+        }, 250);
+
+        clienteInput.addEventListener("input", () => {
+            selectedClienteId = null;
+            fetchClientes();
+        });
+
+        clienteInput.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") clearList(clienteResults);
+        });
+
+        clienteInput.addEventListener("blur", () => {
+            setTimeout(() => clearList(clienteResults), 200);
+        });
+
+        // -------------------------
+        // Agregar item (1A)
+        // -------------------------
+        btnAgregar.addEventListener("click", () => {
+            if (!selectedSku) return;
+
+            const cantidad = parseInt(qtyInput.value || "1", 10);
+            if (!cantidad || cantidad <= 0) return;
+
+            const existing = items.find((i) => i.id === selectedSku.id);
+
+            if (existing) {
+                existing.cantidad += cantidad;
+
+                // si no tenía precio y ahora el sku trae, lo seteo
+                if ((!existing.precio || existing.precio <= 0) && selectedSku.precio) {
+                    existing.precio = Number(selectedSku.precio);
+                }
+            } else {
+                items.push({
+                    id: selectedSku.id,
+                    display: selectedSku.display,
+                    cantidad: cantidad,
+                    precio: selectedSku.precio ? Number(selectedSku.precio) : 0,
+                    subtotal: 0,
+                });
+            }
+
+            selectedSku = null;
+            skuInput.value = "";
+            qtyInput.value = "1";
+            render();
+        });
+
+        // Enter desde cantidad
+        qtyInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                btnAgregar.click();
+            }
+        });
+
+        // -------------------------
+        // Editar precio inline / qty / quitar
+        // -------------------------
+        function enterEditPrice(idx) {
+            const input = body.querySelector(`[data-price-input="${idx}"]`);
+            const text = body.querySelector(`[data-price-text="${idx}"]`);
+            const btnSave = body.querySelector(`[data-save-price="${idx}"]`);
+            const btnCancel = body.querySelector(`[data-cancel-price="${idx}"]`);
+            const btnEdit = body.querySelector(`[data-edit-price="${idx}"]`);
+
+            if (!input || !text || !btnSave || !btnCancel || !btnEdit) return;
+
+            text.classList.add("d-none");
+            input.classList.remove("d-none");
+            btnSave.classList.remove("d-none");
+            btnCancel.classList.remove("d-none");
+            btnEdit.classList.add("d-none");
+
+            input.focus();
+            input.select();
+        }
+
+        function exitEditPrice(idx, save) {
+            const input = body.querySelector(`[data-price-input="${idx}"]`);
+            const text = body.querySelector(`[data-price-text="${idx}"]`);
+            const btnSave = body.querySelector(`[data-save-price="${idx}"]`);
+            const btnCancel = body.querySelector(`[data-cancel-price="${idx}"]`);
+            const btnEdit = body.querySelector(`[data-edit-price="${idx}"]`);
+
+            if (!input || !text || !btnSave || !btnCancel || !btnEdit) return;
+
+            if (save) {
+                const val = normalizeNumber(input.value);
+                if (!val || val <= 0) {
+                    alert("Precio inválido.");
+                    input.focus();
+                    input.select();
+                    return;
+                }
+                items[idx].precio = round2(val);
+            } else {
+                input.value = Number(items[idx].precio || 0).toLocaleString("es-AR", {
+                    minimumFractionDigits: 2,
+                });
+            }
+
+            text.classList.remove("d-none");
+            input.classList.add("d-none");
+            btnSave.classList.add("d-none");
+            btnCancel.classList.add("d-none");
+            btnEdit.classList.remove("d-none");
+
+            render();
+        }
+
+        body.addEventListener("click", (e) => {
+            const rem = e.target.closest("[data-remove]");
+            if (rem) {
+                const idx = parseInt(rem.dataset.remove, 10);
+                items.splice(idx, 1);
+                render();
+                return;
+            }
+
+            const edit = e.target.closest("[data-edit-price]");
+            if (edit) {
+                const idx = parseInt(edit.dataset.editPrice, 10);
+                enterEditPrice(idx);
+                return;
+            }
+
+            const save = e.target.closest("[data-save-price]");
+            if (save) {
+                const idx = parseInt(save.dataset.savePrice, 10);
+                exitEditPrice(idx, true);
+                return;
+            }
+
+            const cancel = e.target.closest("[data-cancel-price]");
+            if (cancel) {
+                const idx = parseInt(cancel.dataset.cancelPrice, 10);
+                exitEditPrice(idx, false);
+                return;
+            }
+        });
+
+        body.addEventListener("keydown", (e) => {
+            const input = e.target.closest("[data-price-input]");
+            if (!input) return;
+
+            const idx = parseInt(input.dataset.priceInput, 10);
+
+            if (e.key === "Enter") {
+                e.preventDefault();
+                exitEditPrice(idx, true);
+            } else if (e.key === "Escape") {
+                e.preventDefault();
+                exitEditPrice(idx, false);
+            }
+        });
+
+        body.addEventListener("change", (e) => {
+            const q = e.target.closest("[data-qty]");
+            if (!q) return;
+
+            const idx = parseInt(q.dataset.qty, 10);
+            const val = parseInt(q.value || "1", 10);
+
+            if (!val || val <= 0) {
+                q.value = items[idx].cantidad;
+                return;
+            }
+
+            items[idx].cantidad = val;
+            render();
+        });
+
+        // -------------------------
+        // Confirmar (POST JSON)
+        // -------------------------
+        btnConfirmar.addEventListener("click", async () => {
+            const tokenInput =
+                document.querySelector("#antiForgeryForm input[name='__RequestVerificationToken']") ||
+                document.querySelector("input[name='__RequestVerificationToken']");
+
+            const token = tokenInput ? tokenInput.value : "";
+
+            const payload = {
+                TipoVentaId: parseInt(document.getElementById("tipoVenta").value, 10),
+                MedioPagoId: parseInt(document.getElementById("medioPago").value, 10),
+                Observacion: document.getElementById("nota").value,
+                ClienteId: selectedClienteId,
+                Items: items.map((i) => ({
+                    ProductoSkuId: i.id,
+                    Cantidad: i.cantidad,
+                    PrecioUnitario: i.precio,
+                })),
+            };
+
+            const res = await fetch("/Ventas/Confirmar", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    RequestVerificationToken: token,
+                },
+                body: JSON.stringify(payload),
+            });
+
+            if (res.ok) {
+                location.reload();
+            } else {
+                const msg = await res.text();
+                alert(msg || "Error al confirmar venta.");
+            }
+        });
+
+        // -------------------------
+        // Init + Reset al abrir modal
+        // -------------------------
+        function resetModalState() {
+            items.length = 0;
+            selectedSku = null;
+            selectedClienteId = null;
+
+            skuInput.value = "";
+            qtyInput.value = "1";
+            clienteInput.value = "";
+            const nota = document.getElementById("nota");
+            if (nota) nota.value = "";
+
+            clearList(skuResults);
+            clearList(clienteResults);
+            render();
+        }
+
+        // Bootstrap events
+        modalEl.addEventListener("shown.bs.modal", () => {
+            // foco al sku al abrir
+            skuInput.focus();
+        });
+
+        modalEl.addEventListener("hidden.bs.modal", () => {
+            // cuando cerrás, resetea para la próxima
+            resetModalState();
+        });
+
+        // Init
+        clearList(skuResults);
+        clearList(clienteResults);
+        render();
+    }
+
+    return { init };
+})();
+
+
+// ===============================
+// Toggle Estado (tabla ventas)
+// ===============================
+(function () {
+    function getAntiForgeryToken() {
+        // primero intenta el global, después cualquier token que exista
+        const el =
+            document.querySelector("#antiForgeryFormGlobal input[name='__RequestVerificationToken']") ||
+            document.querySelector("#antiForgeryForm input[name='__RequestVerificationToken']") ||
+            document.querySelector("input[name='__RequestVerificationToken']");
+        return el ? el.value : null;
+    }
+
+    async function refreshVentasTableHtml(html) {
+        // tu partial usa #ventasTableWrap
+        const wrap = document.getElementById("ventasTableWrap");
+        if (wrap) {
+            wrap.innerHTML = html;
+            return;
+        }
+        // fallback
+        const alt = document.getElementById("ventasTableContainer");
+        if (alt) alt.innerHTML = html;
+    }
+
+    document.addEventListener("click", async (e) => {
+        const btn = e.target.closest("[data-toggle-estado]");
+        if (!btn) return;
+
+        const id = btn.dataset.toggleEstado;
+        const token = getAntiForgeryToken();
+
+        try {
+            // Enviamos el id como FORM (más compatible con MVC + antiforgery)
+            const body = new URLSearchParams();
+            body.append("id", id);
+
+            const res = await fetch("/Ventas/ToggleEstado", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+                    "X-Requested-With": "XMLHttpRequest",
+                    ...(token ? { "RequestVerificationToken": token } : {})
+                },
+                body: body.toString()
+            });
+
+            const text = await res.text();
+
+            if (!res.ok) {
+                alert(text || "No se pudo cambiar la venta. Recargá la página y probá de nuevo.");
+                return;
+            }
+
+            await refreshVentasTableHtml(text);
+        } catch (err) {
+            alert("No se pudo conectar con el sistema. Probá de nuevo.");
+        }
+    });
+})();
+
+
+// Hook recomendado: cuando se abre el modal de bootstrap, inicializa
+document.addEventListener("shown.bs.modal", function (ev) {
+    const id = ev.target?.id;
+    if (id === "modalNuevaVenta") {
+        window.VentasModal?.init("modalNuevaVenta");
+    }
+});
+
+
+// ===============================
+// Pantalla Ventas: filtros, paginado, nueva venta y detalle
+// ===============================
+(function () {
+    const wrap = document.getElementById("ventasTableWrap");
+    if (!wrap) return;
+
+    const modalsHost = document.getElementById("modalsHost");
+
+    const getFilters = () => ({
+        desde: document.getElementById("fDesde").value || null,
+        hasta: document.getElementById("fHasta").value || null,
+        q: document.getElementById("fQ").value || null
+    });
+
+    async function refreshTable(page = 1) {
+        const f = getFilters();
+        const qs = new URLSearchParams({ page });
+
+        if (f.desde) qs.set("desde", f.desde);
+        if (f.hasta) qs.set("hasta", f.hasta);
+        if (f.q) qs.set("q", f.q);
+
+        const res = await fetch(`/Ventas/Table?${qs.toString()}`, {
+            headers: { "X-Requested-With": "XMLHttpRequest" }
+        });
+
+        const html = await res.text();
+        if (!res.ok) {
+            alert(html);
+            return;
+        }
+        wrap.innerHTML = html;
+    }
+
+    async function openModal(url, modalId) {
+        const res = await fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } });
+        const html = await res.text();
+
+        if (!res.ok) {
+            alert(html);
+            return;
+        }
+
+        modalsHost.innerHTML = html;
+
+        const el = document.getElementById(modalId);
+        const modal = new bootstrap.Modal(el);
+        modal.show();
+
+        el.addEventListener("hidden.bs.modal", () => {
+            modalsHost.innerHTML = "";
+        }, { once: true });
+    }
+
+    const openNuevaVentaModal = () => openModal("/Ventas/NuevaVentaModal", "modalNuevaVenta");
+    const openDetalle = (id) => openModal(`/Ventas/Detalle?id=${encodeURIComponent(id)}`, "modalVentaDetalle");
+
+    // Delegación: la tabla se reemplaza por AJAX, así que los botones se escuchan desde el contenedor.
+    wrap.addEventListener("click", (e) => {
+        const pageBtn = e.target.closest("[data-page]");
+        if (pageBtn) {
+            refreshTable(parseInt(pageBtn.dataset.page, 10));
+            return;
+        }
+
+        const detalleBtn = e.target.closest("[data-venta-detalle]");
+        if (detalleBtn) openDetalle(detalleBtn.dataset.ventaDetalle);
+    });
+
+    document.getElementById("btnFiltrar").addEventListener("click", () => refreshTable(1));
+    document.getElementById("btnNuevaVenta").addEventListener("click", openNuevaVentaModal);
+
+    // API de la pantalla, por si otro script necesita refrescar la tabla o abrir un modal.
+    window.ventas = { refreshTable, openNuevaVentaModal, openDetalle };
+})();

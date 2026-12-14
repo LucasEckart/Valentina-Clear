@@ -395,6 +395,12 @@ Con la dueña (surgen del catálogo del negocio, 14/12/2026):
 12. El stock de líquidos, ¿se cuenta por aroma o tipo (un bidón por aroma) o por línea (por ejemplo, "Jabón para ropa ECO")?
 13. ¿Venden también a revendedores, con otra lista de precios?
 
+Con el usuario (pantalla de Ventas, 14/12/2026):
+
+14. ¿Se cambia "Ticket promedio" por "Promedio por venta" (u otro nombre sin jerga)?
+15. Los KPIs de Ventas (ventas, total y ticket promedio) hoy muestran siempre el día de hoy, aunque se filtre otro período. ¿Muestran siempre "hoy" o el período filtrado? Define también cómo se muestra el total de ganancia de F-05, que la especificación ubica "en el período filtrado".
+16. ¿Se fija la cultura `es-AR` ya, en lugar de esperar al deploy? La app corre en Linux dentro de Docker, y los montos sin formato (por ejemplo, los KPIs) pueden salir como "$3000.00" en lugar de "$3.000".
+
 ---
 
 ## 8. Plan por fases definitivo

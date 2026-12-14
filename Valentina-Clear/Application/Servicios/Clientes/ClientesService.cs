@@ -1,10 +1,10 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Valentina_Clear.Infrastructure.Data;
 using Valentina_Clear.Models.Entidades;
 using Valentina_Clear.ViewModels.Clientes;
 using Valentina_Clear.ViewModels.Productos;
 
-namespace Valentina_Clear.Application.Services.Clientes
+namespace Valentina_Clear.Application.Servicios.Clientes
 {
     public class ClientesService : IClientesService
     {
@@ -87,7 +87,7 @@ namespace Valentina_Clear.Application.Services.Clientes
             var celular = NormalizeDigits(form.Celular);
 
             if (string.IsNullOrWhiteSpace(celular) || celular.Length < 4)
-                throw new InvalidOperationException("Celular inválido. Debe tener al menos 4 dígitos.");
+                throw new ReglaNegocioException("Celular inválido. Debe tener al menos 4 dígitos.");
 
             // SIEMPRE se calcula desde celular (últimos 4)
             var numero = celular[^4..];
@@ -97,7 +97,7 @@ namespace Valentina_Clear.Application.Services.Clientes
                 .AnyAsync(c => c.LocalAltaId == localAltaId && c.NumeroCliente == numero);
 
             if (exists)
-                throw new InvalidOperationException(
+                throw new ReglaNegocioException(
                     "Ese código de cliente ya existe en este local. Cambiá el celular."
                 );
 
@@ -121,16 +121,16 @@ namespace Valentina_Clear.Application.Services.Clientes
         public async Task UpdateAsync(ClienteFormVM form)
         {
             if (form.Id == null)
-                throw new InvalidOperationException("Id requerido");
+                throw new ReglaNegocioException("El cliente no existe.");
 
             var c = await _db.Clientes.FirstOrDefaultAsync(x => x.Id == form.Id.Value);
             if (c == null)
-                throw new InvalidOperationException("Cliente no encontrado");
+                throw new ReglaNegocioException("El cliente no existe.");
 
             var celular = NormalizeDigits(form.Celular);
 
             if (string.IsNullOrWhiteSpace(celular) || celular.Length < 4)
-                throw new InvalidOperationException("Celular inválido. Debe tener al menos 4 dígitos.");
+                throw new ReglaNegocioException("Celular inválido. Debe tener al menos 4 dígitos.");
 
             // SIEMPRE se recalcula desde celular
             var numero = celular[^4..];
@@ -144,7 +144,7 @@ namespace Valentina_Clear.Application.Services.Clientes
                 );
 
             if (exists)
-                throw new InvalidOperationException(
+                throw new ReglaNegocioException(
                     "Ese código de cliente ya existe en este local. Cambiá el celular."
                 );
 
@@ -161,21 +161,8 @@ namespace Valentina_Clear.Application.Services.Clientes
         public async Task ToggleActivoAsync(int id)
         {
             var c = await _db.Clientes.FirstOrDefaultAsync(x => x.Id == id);
-            if (c == null) throw new InvalidOperationException("Cliente no encontrado");
+            if (c == null) throw new ReglaNegocioException("El cliente no existe.");
             c.Activo = !c.Activo;
-            await _db.SaveChangesAsync();
-        }
-
-        public async Task DeleteAsync(int id)
-        {
-            // si está en uso: Ventas -> no borrar
-            var enUso = await _db.Ventas.AsNoTracking().AnyAsync(v => v.ClienteId == id);
-            if (enUso) throw new InvalidOperationException("No se puede eliminar: el cliente está en uso (tiene ventas).");
-
-            var c = await _db.Clientes.FirstOrDefaultAsync(x => x.Id == id);
-            if (c == null) return;
-
-            _db.Clientes.Remove(c);
             await _db.SaveChangesAsync();
         }
 
@@ -208,7 +195,7 @@ namespace Valentina_Clear.Application.Services.Clientes
                 if (!exists) return num;
             }
 
-            throw new InvalidOperationException("No se pudo generar un código libre. Probá de nuevo.");
+            throw new ReglaNegocioException("No se pudo generar un código libre. Probá de nuevo.");
         }
 
         private static string? NormalizeDigits(string? input)

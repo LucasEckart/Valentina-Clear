@@ -1,0 +1,30 @@
+@model Valentina_Clear.ViewModels.Usuarios.UsuariosIndexVM
+
+@{
+    ViewData["Title"] = "Usuarios";
+}
+
+<div class="page-container">
+
+    <div class="d-flex align-items-start justify-content-between mb-3">
+        <div></div>
+
+        <button class="btn btn-primary"
+                data-bs-toggle="modal"
+                data-bs-target="#modalNuevoUsuario">
+            <i class="bi bi-plus-lg me-1"></i> Nuevo usuario
+        </button>
+    </div>
+
+    <!-- Tabla (host) -->
+    <div id="usuariosTableHost">
+        @await Html.PartialAsync("_UsuariosTable", Model)
+    </div>
+
+</div>
+
+@await Html.PartialAsync("_UsuariosModals")
+
+@section Scripts {
+    <script src="~/js/usuarios.js" asp-append-version="true"></script>
+}

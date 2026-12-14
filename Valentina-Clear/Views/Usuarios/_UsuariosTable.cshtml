@@ -1,0 +1,99 @@
+@using Valentina_Clear.Infrastructure
+@using Valentina_Clear.Infrastructure.Identity
+@model Valentina_Clear.ViewModels.Usuarios.UsuariosIndexVM
+
+<div class="card shadow-sm border-0 locales-card">
+    <div class="card-header bg-white d-flex align-items-center justify-content-between py-3 locales-card-header">
+        <div>
+            <div class="fw-semibold">Listado</div>
+            <div class="text-muted small">Quién puede entrar al sistema. Los usuarios no se borran: se desactivan.</div>
+        </div>
+
+        <span class="badge rounded-pill text-bg-light border locales-pill">
+            @Model.TotalActivos activos
+        </span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table align-middle mb-0 locales-table">
+            <thead>
+                <tr class="small text-muted text-uppercase locales-thead">
+                    <th style="min-width:200px;">Usuario</th>
+                    <th>Perfil</th>
+                    <th>Último ingreso</th>
+                    <th style="width:130px;">Estado</th>
+                    <th class="text-end" style="width:130px;">Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var u in Model.Items)
+                {
+                    <tr class="locales-row">
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="locales-dot @(u.Activo ? "dot-ok" : "dot-off")"></span>
+                                <div>
+                                    <div class="fw-semibold">
+                                        @u.UserName
+                                        @if (u.EsYo)
+                                        {
+                                            <span class="text-muted small fw-normal">(vos)</span>
+                                        }
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(u.Email))
+                                    {
+                                        <div class="text-muted small">@u.Email</div>
+                                    }
+                                </div>
+                            </div>
+                        </td>
+
+                        <td>@Roles.Mostrar(u.Rol)</td>
+
+                        <td class="text-muted">
+                            @(u.UltimoAcceso.HasValue ? Fechas.ALocal(u.UltimoAcceso.Value).ToString("dd/MM/yyyy HH:mm") : "Nunca")
+                        </td>
+
+                        <td>
+                            @if (u.Activo)
+                            {
+                                <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">Activo</span>
+                            }
+                            else
+                            {
+                                <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle">Inactivo</span>
+                            }
+                        </td>
+
+                        <td class="text-end">
+                            <div class="btn-group locales-actions" role="group" aria-label="Acciones">
+                                <button type="button"
+                                        class="btn btn-light btn-sm border"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#modalEditarUsuario"
+                                        data-id="@u.Id"
+                                        data-username="@u.UserName"
+                                        data-email="@u.Email"
+                                        data-rol="@u.Rol"
+                                        title="Editar">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+
+                                <form class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="button"
+                                            class="btn btn-light btn-sm border btnUsuarioToggle"
+                                            data-id="@u.Id"
+                                            title="@(u.Activo ? "Desactivar" : "Activar")">
+                                        <i class="bi @(u.Activo ? "bi-person-slash" : "bi-person-check")"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

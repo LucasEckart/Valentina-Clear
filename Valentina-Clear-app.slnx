@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="Valentina-Clear.Tests/Valentina-Clear.Tests.csproj" />
   <Project Path="Valentina-Clear/Valentina-Clear.csproj" />
 </Solution>

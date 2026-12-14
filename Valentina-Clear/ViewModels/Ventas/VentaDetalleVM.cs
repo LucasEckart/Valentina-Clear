@@ -1,4 +1,4 @@
-﻿using Valentina_Clear.Models.Enums;
+using Valentina_Clear.Models.Enums;
 
 namespace Valentina_Clear.ViewModels.Ventas
 {
@@ -13,6 +13,9 @@ namespace Valentina_Clear.ViewModels.Ventas
 
         public string? ClienteDisplay { get; set; }
         public string? NumeroCliente { get; set; }
+
+        // F-02: cuenta que hizo la venta
+        public string Vendio { get; set; } = "";
 
         public EstadoVenta EstadoVenta { get; set; }
 

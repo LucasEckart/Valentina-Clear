@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Valentina_Clear.Application.Servicios.Ventas;
 using Valentina_Clear.Infrastructure;
 using Valentina_Clear.Infrastructure.Data;
@@ -7,7 +7,7 @@ using Valentina_Clear.Models.Enums;
 using Valentina_Clear.ViewModels.Productos;
 using Valentina_Clear.ViewModels.Ventas;
 
-namespace Valentina_Clear.Application.Services.Ventas
+namespace Valentina_Clear.Application.Servicios.Ventas
 {
     public class VentasService : IVentasService
     {
@@ -18,7 +18,7 @@ namespace Valentina_Clear.Application.Services.Ventas
             _db = db;
         }
 
-        public async Task<VentasIndexVM> BuildIndexAsync(int? localId, VentasFiltrosVM filtros, int page, int pageSize)
+        public async Task<VentasIndexVM> BuildIndexAsync(int localId, VentasFiltrosVM filtros, int page, int pageSize)
         {
             var kpis = await BuildKpisHoyAsync(localId);
 
@@ -29,7 +29,7 @@ namespace Valentina_Clear.Application.Services.Ventas
                 Kpis = kpis
             };
         }
-        public async Task<VentasKPIVM> BuildKpisHoyAsync(int? localId)
+        public async Task<VentasKPIVM> BuildKpisHoyAsync(int localId)
         {
             // "Hoy" según la hora argentina, convertido al rango UTC que guarda la base
             var hoyLocal = Fechas.HoyLocal();
@@ -40,8 +40,7 @@ namespace Valentina_Clear.Application.Services.Ventas
                 .Where(v => v.FechaHora >= hoyUtc && v.FechaHora < manianaUtc)
                 .Where(v => v.EstadoVenta == EstadoVenta.Confirmada);
 
-            if (localId.HasValue)
-                query = query.Where(v => v.LocalId == localId.Value);
+            query = query.Where(v => v.LocalId == localId);
 
             var ventasDelDia = await query.CountAsync();
             var totalDelDia = await query.SumAsync(v => (decimal?)v.Total) ?? 0m;
@@ -56,15 +55,13 @@ namespace Valentina_Clear.Application.Services.Ventas
         }
 
 
-        public async Task<VentasTableVM> BuildTableAsync(int? localId, VentasFiltrosVM filtros, int page, int pageSize)
+        public async Task<VentasTableVM> BuildTableAsync(int localId, VentasFiltrosVM filtros, int page, int pageSize)
         {
             var q = filtros.Q?.Trim();
 
             var query = _db.Ventas.AsNoTracking().AsQueryable();
 
-            // ✅ si viene localId => filtra. Si es null => admin ve todo.
-            if (localId.HasValue)
-                query = query.Where(v => v.LocalId == localId.Value);
+            query = query.Where(v => v.LocalId == localId);
 
             if (filtros.Desde.HasValue)
             {
@@ -120,7 +117,8 @@ namespace Valentina_Clear.Application.Services.Ventas
                     TipoVenta = v.TipoVenta.Descripcion,
                     MedioPago = v.MedioPago.Descripcion,
                     ClienteDisplay = v.Cliente != null ? (v.Cliente.Apellido + ", " + v.Cliente.Nombre) : null,
-                    NumeroCliente = v.Cliente != null ? v.Cliente.NumeroCliente : null
+                    NumeroCliente = v.Cliente != null ? v.Cliente.NumeroCliente : null,
+                    Vendio = v.Usuario.UserName ?? ""
                 })
                 .ToListAsync();
 
@@ -225,32 +223,36 @@ namespace Valentina_Clear.Application.Services.Ventas
                 .ToListAsync();
         }
 
-        public async Task<int> ConfirmarAsync(int localId, ConfirmarVentaVM form)
+        public async Task<int> ConfirmarAsync(int localId, string usuarioId, ConfirmarVentaVM form)
         {
-            if (form.Items == null || form.Items.Count == 0)
-                throw new InvalidOperationException("Agregá al menos un producto.");
+            // F-02: no puede existir una venta sin usuario.
+            if (string.IsNullOrWhiteSpace(usuarioId))
+                throw new ReglaNegocioException("No se pudo identificar quién hace la venta. Volvé a iniciar sesión.");
 
-            if (form.TipoVentaId <= 0) throw new InvalidOperationException("Tipo de venta inválido.");
-            if (form.MedioPagoId <= 0) throw new InvalidOperationException("Medio de pago inválido.");
+            if (form.Items == null || form.Items.Count == 0)
+                throw new ReglaNegocioException("Agregá al menos un producto.");
+
+            if (form.TipoVentaId <= 0) throw new ReglaNegocioException("Elegí si la venta es en el local o con envío.");
+            if (form.MedioPagoId <= 0) throw new ReglaNegocioException("Elegí cómo se pagó.");
 
             // Validación A3+B3: precio y cantidad deben estar cargados
             foreach (var it in form.Items)
             {
-                if (it.Cantidad <= 0) throw new InvalidOperationException("Cantidad inválida.");
-                if (it.PrecioUnitario <= 0) throw new InvalidOperationException("Faltan precios en uno o más ítems.");
+                if (it.Cantidad <= 0) throw new ReglaNegocioException("La cantidad de cada producto tiene que ser mayor a cero.");
+                if (it.PrecioUnitario <= 0) throw new ReglaNegocioException("Faltan precios en uno o más ítems.");
             }
 
             // Validar que existan FK
             var tipoOk = await _db.TiposVenta.AsNoTracking().AnyAsync(x => x.Id == form.TipoVentaId);
-            if (!tipoOk) throw new InvalidOperationException("Tipo de venta no existe.");
+            if (!tipoOk) throw new ReglaNegocioException("Tipo de venta no existe.");
 
             var mpOk = await _db.MediosPago.AsNoTracking().AnyAsync(x => x.Id == form.MedioPagoId);
-            if (!mpOk) throw new InvalidOperationException("Medio de pago no existe.");
+            if (!mpOk) throw new ReglaNegocioException("Medio de pago no existe.");
 
             if (form.ClienteId.HasValue)
             {
                 var cliOk = await _db.Clientes.AsNoTracking().AnyAsync(x => x.Id == form.ClienteId.Value);
-                if (!cliOk) throw new InvalidOperationException("Cliente inválido.");
+                if (!cliOk) throw new ReglaNegocioException("El cliente elegido no existe.");
             }
 
             var localNombre = await _db.Locales.AsNoTracking()
@@ -259,7 +261,7 @@ namespace Valentina_Clear.Application.Services.Ventas
                 .FirstOrDefaultAsync();
 
             if (string.IsNullOrWhiteSpace(localNombre))
-                throw new InvalidOperationException("Local inválido.");
+                throw new ReglaNegocioException("No hay un local configurado.");
 
             // Transacción para número + inserción
             using var tx = await _db.Database.BeginTransactionAsync();
@@ -287,6 +289,7 @@ namespace Valentina_Clear.Application.Services.Ventas
                 Numero = numero,
                 FechaHora = DateTime.UtcNow,
                 LocalId = localId,
+                UsuarioId = usuarioId,
                 ClienteId = form.ClienteId,
                 TipoVentaId = form.TipoVentaId,
                 MedioPagoId = form.MedioPagoId,
@@ -336,22 +339,11 @@ namespace Valentina_Clear.Application.Services.Ventas
             return venta.Id;
         }
 
-        public async Task AnularAsync(int ventaId, int localId)
-        {
-            var venta = await _db.Ventas.FirstOrDefaultAsync(v => v.Id == ventaId && v.LocalId == localId);
-            if (venta == null) throw new InvalidOperationException("Venta no encontrada.");
-            if (venta.EstadoVenta == EstadoVenta.Anulada) return;
-
-            venta.EstadoVenta = EstadoVenta.Anulada;
-            await _db.SaveChangesAsync();
-        }
-
-        public async Task<VentaDetalleVM?> GetDetalleAsync(int ventaId, int? localId)
+        public async Task<VentaDetalleVM?> GetDetalleAsync(int ventaId, int localId)
         {
             var query = _db.Ventas.AsNoTracking().AsQueryable();
 
-            if (localId.HasValue)
-                query = query.Where(v => v.LocalId == localId.Value);
+            query = query.Where(v => v.LocalId == localId);
 
             return await query
                 .Where(v => v.Id == ventaId)
@@ -364,6 +356,7 @@ namespace Valentina_Clear.Application.Services.Ventas
                     MedioPago = v.MedioPago.Descripcion,
                     ClienteDisplay = v.Cliente != null ? (v.Cliente.Apellido + ", " + v.Cliente.Nombre) : null,
                     NumeroCliente = v.Cliente != null ? v.Cliente.NumeroCliente : null,
+                    Vendio = v.Usuario.UserName ?? "",
                     EstadoVenta = v.EstadoVenta,
                     Total = v.Total,
                     Observacion = v.Observacion,
@@ -396,18 +389,16 @@ namespace Valentina_Clear.Application.Services.Ventas
             return $"{first}{last}";
         }
 
-        public async Task ToggleEstadoAsync(int ventaId, int? localId)
+        public async Task ToggleEstadoAsync(int ventaId, int localId)
         {
             var query = _db.Ventas.AsQueryable();
 
-            // ✅ no-admin: filtra por local obligatorio
-            if (localId.HasValue)
-                query = query.Where(v => v.LocalId == localId.Value);
+            query = query.Where(v => v.LocalId == localId);
 
             var venta = await query.FirstOrDefaultAsync(v => v.Id == ventaId);
 
             if (venta == null)
-                throw new InvalidOperationException("Venta no encontrada.");
+                throw new ReglaNegocioException("La venta no existe.");
 
             venta.EstadoVenta =
                 venta.EstadoVenta == EstadoVenta.Confirmada

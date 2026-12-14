@@ -1,4 +1,4 @@
-﻿
+
 <!-- NUEVO -->
 <div class="modal fade" id="modalNuevoLocal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -20,30 +20,6 @@
                     <div class="mb-3">
                         <label class="form-label">Dirección</label>
                         <input name="Direccion" class="form-control" maxlength="200" />
-                    </div>
-
-                    <hr class="my-3" />
-
-                    <div class="mb-3">
-                        <label class="form-label">Usuario (username)</label>
-                        <input name="UserName" class="form-control" maxlength="50" placeholder="local-peron-1" required />
-                        <div class="form-text">Lo usa el vendedor del local para iniciar sesión.</div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Email (opcional)</label>
-                        <input name="Email" class="form-control" maxlength="120" type="email" />
-                    </div>
-
-                    <div class="row g-2">
-                        <div class="col-12 col-md-6">
-                            <label class="form-label">Contraseña</label>
-                            <input name="Password" class="form-control" maxlength="100" type="password" required />
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <label class="form-label">Repetir contraseña</label>
-                            <input name="PasswordConfirm" class="form-control" maxlength="100" type="password" required />
-                        </div>
                     </div>
                 </div>
 
@@ -81,33 +57,6 @@
                         <label class="form-label">Dirección</label>
                         <input name="Direccion" id="localEditDireccion" class="form-control" maxlength="200" />
                     </div>
-
-                    <hr class="my-3" />
-
-                    <div class="mb-3">
-                        <label class="form-label">Usuario (username)</label>
-                        <input name="UserName" id="localEditUserName" class="form-control" maxlength="50" required />
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Email (opcional)</label>
-                        <input name="Email" id="localEditEmail" class="form-control" maxlength="120" type="email" />
-                    </div>
-
-                    <div class="row g-2">
-                        <div class="col-12 col-md-6">
-                            <label class="form-label">Nueva contraseña (opcional)</label>
-                            <input name="Password" id="localEditPassword" class="form-control" maxlength="100" type="password" />
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <label class="form-label">Repetir contraseña</label>
-                            <input name="PasswordConfirm" id="localEditPasswordConfirm" class="form-control" maxlength="100" type="password" />
-                        </div>
-                    </div>
-
-                    <div class="form-text mt-2">
-                        Si dejás la contraseña vacía, no se cambia.
-                    </div>
                 </div>
 
                 <div class="modal-footer">
@@ -118,36 +67,3 @@
         </div>
     </div>
 </div>
-
-
-<!-- ELIMINAR -->
-<div class="modal fade" id="modalEliminarLocal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Eliminar local</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-            </div>
-
-            <form id="formLocalDelete" asp-controller="Locales" asp-action="Delete" method="post">
-                @Html.AntiForgeryToken()
-                <div class="modal-body">
-                    <input type="hidden" name="id" id="localDelId" />
-                    <p class="mb-0">
-                        ¿Seguro que querés eliminar <strong id="localDelNombre"></strong>?
-                    </p>
-                    <div class="text-muted small mt-2">
-                        No se puede eliminar si ya tiene ventas asociadas.
-                    </div>
-                </div>
-
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-danger">Eliminar</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-

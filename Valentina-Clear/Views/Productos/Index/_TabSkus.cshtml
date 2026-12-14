@@ -1,9 +1,9 @@
-﻿@model Valentina_Clear.ViewModels.Productos.ProductosIndexVM
+@model Valentina_Clear.ViewModels.Productos.ProductosIndexVM
 
 <div class="data-card">
     <div class="card-header d-flex justify-content-between align-items-center">
         <div>
-            <h5 class="mb-0">SKUs (Variantes)</h5>
+            <h5 class="mb-0">Presentaciones (marca y tamaño)</h5>
             <small class="text-muted">Variantes vendibles</small>
         </div>
         <div class="text-muted small">@Model.Skus.Count productos</div>
@@ -26,7 +26,7 @@
                 @if (Model.Skus == null || Model.Skus.Count == 0)
                 {
                     <tr>
-                        <td colspan="7" class="text-center text-muted py-4">No hay SKUs para mostrar.</td>
+                        <td colspan="7" class="text-center text-muted py-4">No hay presentaciones para mostrar.</td>
                     </tr>
                 }
                 else
@@ -91,16 +91,6 @@
                                     }
                                 </form>
 
-                                <!-- Eliminar -->
-                                <button type="button"
-                                        class="btn btn-outline-danger btn-sm btn-action"
-                                        title="Eliminar"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#modalEliminarSku"
-                                        data-id="@s.Id"
-                                        data-nombre="@($"{s.ProductoBaseNombre} - {s.MarcaNombre} ({s.TamanoCantidad} {s.TamanoUnidad})")">
-                                    <i class="bi bi-trash"></i>
-                                </button>
 
                             </td>
                         </tr>

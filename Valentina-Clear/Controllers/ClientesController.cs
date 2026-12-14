@@ -1,115 +1,73 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Valentina_Clear.Application.Services.Clientes;
-using Valentina_Clear.ViewModels.Clientes;
+using Valentina_Clear.Application.Servicios;
+using Valentina_Clear.Application.Servicios.Clientes;
 using Valentina_Clear.Infrastructure.Identity;
+using Valentina_Clear.ViewModels.Clientes;
+
 namespace Valentina_Clear.Controllers
 {
     [Authorize]
     public class ClientesController : Controller
     {
+        private const int PageSize = 10;
         private readonly IClientesService _service;
+        private readonly ILocalActual _localActual;
 
-        public ClientesController(IClientesService service)
+        public ClientesController(IClientesService service, ILocalActual localActual)
         {
             _service = service;
+            _localActual = localActual;
         }
 
         [HttpGet]
         public async Task<IActionResult> Index(string? q, int page = 1)
         {
-            const int pageSize = 10;
-            var filtros = new ClientesFiltrosVM { Q = q };
-            var vm = await _service.BuildIndexAsync(filtros, page, pageSize);
+            var vm = await _service.BuildIndexAsync(new ClientesFiltrosVM { Q = q }, page, PageSize);
             return View(vm);
         }
 
         [HttpGet]
         public async Task<IActionResult> Table(string? q, int page = 1)
         {
-            const int pageSize = 10;
-            var filtros = new ClientesFiltrosVM { Q = q };
-            var table = await _service.BuildTableAsync(filtros, page, pageSize);
+            var table = await _service.BuildTableAsync(new ClientesFiltrosVM { Q = q }, page, PageSize);
             return PartialView("_ClientesTable", table);
         }
 
-        // ✅ Botón Generar código
         [HttpGet]
         public async Task<IActionResult> GenerateNumero()
         {
-            var localId = await User.GetLocalIdAsync(HttpContext.RequestServices);
-            if (localId == null) return Unauthorized("El usuario no tiene Local asignado.");
-
-            var num = await _service.GenerateNumeroClienteAsync(localId.Value);
-            return Json(new { numero = num });
+            var localId = await _localActual.GetLocalIdAsync(User);
+            return Json(new { numero = await _service.GenerateNumeroClienteAsync(localId) });
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
+        [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(ClienteFormVM form)
         {
-            if (!ModelState.IsValid) return BadRequest("Datos inválidos");
-
-            var localId = await User.GetLocalIdAsync(HttpContext.RequestServices);
-            if (localId == null) return Unauthorized("El usuario no tiene Local asignado.");
-
-            try
-            {
-                await _service.CreateAsync(form, localId.Value);
-                return await Table(null, 1);
-            }
-            catch (Exception ex)
-            {
-                Response.StatusCode = 400;
-                return Content(ex.Message);
-            }
+            ExigirFormularioValido();
+            await _service.CreateAsync(form, await _localActual.GetLocalIdAsync(User));
+            return await Table(null, 1);
         }
-        [HttpPost]
-        [ValidateAntiForgeryToken]
+
+        [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(ClienteFormVM form, string? q, int page = 1)
         {
-            if (!ModelState.IsValid)
-                return BadRequest("Datos inválidos");
-
+            ExigirFormularioValido();
             await _service.UpdateAsync(form);
             return await Table(q, page);
         }
 
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
+        [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> ToggleActivo(int id, string? q, int page = 1)
         {
-            try
-            {
-                await _service.ToggleActivoAsync(id);
-                return await Table(q, page);
-            }
-            catch (Exception ex)
-            {
-                Response.StatusCode = 400;
-                return Content(ex.Message);
-            }
+            await _service.ToggleActivoAsync(id);
+            return await Table(q, page);
         }
 
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Delete(int id, string? q, int page = 1)
+        private void ExigirFormularioValido()
         {
-            try
-            {
-                await _service.DeleteAsync(id);
-                return await Table(q, page);
-            }
-            catch (Exception ex)
-            {
-                Response.StatusCode = 400;
-                return Content(ex.Message);
-            }
+            if (!ModelState.IsValid)
+                throw new ReglaNegocioException("Revisá los datos del cliente: nombre y apellido son obligatorios.");
         }
-
-
-
     }
 }

@@ -171,6 +171,16 @@ namespace Valentina_Clear.Infrastructure.Data
                  .HasForeignKey(v => v.LocalId)
                  .OnDelete(DeleteBehavior.Restrict);
 
+                // F-02: usuario que hizo la venta. Restrict: los usuarios no se borran (se desactivan).
+                e.HasOne(v => v.Usuario)
+                 .WithMany()
+                 .HasForeignKey(v => v.UsuarioId)
+                 .IsRequired()
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                // El usuario de una venta no se cambia después de crearla.
+                e.Property(v => v.UsuarioId).Metadata.SetAfterSaveBehavior(Microsoft.EntityFrameworkCore.Metadata.PropertySaveBehavior.Throw);
+
                 e.HasOne(v => v.Cliente)
                  .WithMany(c => c.Ventas)
                  .HasForeignKey(v => v.ClienteId)

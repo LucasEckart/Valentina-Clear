@@ -114,3 +114,7 @@ _Vacío por ahora._
 - Contesta en parte el pendiente 5 (sueltos en tamaños fijos, con precio por tamaño) y suma los pendientes 11 a 13 de la especificación.
 - **Propuesta para la fase 5, no decidida:** un "granel" opcional al que apuntan los productos sueltos. Cada tamaño es un producto normal con su precio, y al venderse descuenta sus litros del granel. Depende de los pendientes 5, 11 y 12.
 - Idea, fuera de alcance por ahora: hacer la carga inicial (unos 300 a 350 productos) importando una planilla armada desde el catálogo.
+
+### 14/12/2026 — KPIs de Ventas
+
+- Al revisar el "ticket promedio" (total vendido ÷ cantidad de ventas confirmadas de hoy, en `VentasService.BuildKpisHoyAsync`) surgieron los pendientes 14 a 16 de la especificación: el nombre "Ticket promedio" es jerga, los KPIs no siguen el período filtrado (y eso afecta a F-05) y los montos salen sin formato `es-AR`.

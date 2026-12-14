@@ -1,4 +1,4 @@
-﻿@{
+@{
     var title = ViewData["Title"] as string ?? "Valentina Clear";
 }
 @inject IServiceProvider Services
@@ -55,11 +55,12 @@
             </li>
 
 
-            @if (User.IsInRole("Admin"))
+            @* F-01: solo la dueña administra usuarios. La pantalla de Locales queda oculta mientras haya un solo local (D-03). *@
+            @if (User.IsInRole(Valentina_Clear.Infrastructure.Identity.Roles.Admin))
             {
                 <li class="nav-item">
-                    <a class="nav-link" asp-controller="Locales" asp-action="Index">
-                        <i class="bi bi-shop"></i> Locales / Usuarios
+                    <a class="nav-link" asp-controller="Usuarios" asp-action="Index">
+                        <i class="bi bi-person-gear"></i> Usuarios
                     </a>
                 </li>
             }
@@ -86,6 +87,7 @@
 
         <!-- Page Content -->
         <div class="container-fluid py-4 px-4">
+            <partial name="_Mensajes" />
             @RenderBody()
         </div>
     </main>

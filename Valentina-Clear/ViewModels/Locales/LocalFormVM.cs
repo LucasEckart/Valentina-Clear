@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace Valentina_Clear.ViewModels.Locales
 {
@@ -11,19 +11,5 @@ namespace Valentina_Clear.ViewModels.Locales
 
         [StringLength(200)]
         public string? Direccion { get; set; }
-
-        // Identity
-        [Required, StringLength(50)]
-        public string UserName { get; set; } = "";
-
-        [StringLength(120), EmailAddress]
-        public string? Email { get; set; }
-
-        // Create: requerido. Edit: opcional (si viene vacío, no cambia)
-        [StringLength(100)]
-        public string? Password { get; set; }
-
-        [Compare(nameof(Password), ErrorMessage = "Las contraseñas no coinciden.")]
-        public string? PasswordConfirm { get; set; }
     }
 }

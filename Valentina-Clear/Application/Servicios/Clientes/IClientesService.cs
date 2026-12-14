@@ -1,6 +1,6 @@
-﻿using Valentina_Clear.ViewModels.Clientes;
+using Valentina_Clear.ViewModels.Clientes;
 
-namespace Valentina_Clear.Application.Services.Clientes
+namespace Valentina_Clear.Application.Servicios.Clientes
 {
     public interface IClientesService
     {
@@ -12,7 +12,6 @@ namespace Valentina_Clear.Application.Services.Clientes
         Task CreateAsync(ClienteFormVM form, int localAltaId);
         Task UpdateAsync(ClienteFormVM form);
         Task ToggleActivoAsync(int id);
-        Task DeleteAsync(int id);
 
         Task<ClienteFormVM?> GetFormAsync(int id);
     }

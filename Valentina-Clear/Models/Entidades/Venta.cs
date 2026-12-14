@@ -17,6 +17,11 @@ namespace Valentina_Clear.Models.Entidades
         public int LocalId { get; set; }
         public Local Local { get; set; } = null!;
 
+        // F-02: quién confirmó la venta. Obligatorio, lo asigna el servidor y no se cambia después.
+        [Required]
+        public string UsuarioId { get; set; } = null!;
+        public Infrastructure.Identity.ApplicationUser Usuario { get; set; } = null!;
+
         // Cliente opcional (ventas mostrador sin registrar cliente)
         public int? ClienteId { get; set; }
         public Cliente? Cliente { get; set; }

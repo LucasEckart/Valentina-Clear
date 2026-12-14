@@ -1,11 +1,15 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Valentina_Clear.Application.Servicios.Locales;
 using Valentina_Clear.ViewModels.Locales;
 
 namespace Valentina_Clear.Controllers
 {
-    [Authorize(Roles = "Admin")]
+    /// <summary>
+    /// Pantalla de Locales: OCULTA (sin entrada en el menú) mientras haya un solo local (D-03).
+    /// Se conserva para cuando haya sucursales. Los usuarios se administran en UsuariosController.
+    /// </summary>
+    [Authorize(Roles = Infrastructure.Identity.Roles.Admin)]
 
     public class LocalesController : Controller
     {
@@ -57,20 +61,5 @@ namespace Valentina_Clear.Controllers
             return await Table(q, page);
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Delete(int id, string? q, int page = 1)
-        {
-            try
-            {
-                await _service.DeleteAsync(id);
-                return await Table(q, page);
-            }
-            catch (Exception ex)
-            {
-                Response.StatusCode = 400;
-                return Content(ex.Message);
-            }
-        }
     }
 }

@@ -1,4 +1,4 @@
-﻿@model Valentina_Clear.ViewModels.Productos.ProductosIndexVM
+@model Valentina_Clear.ViewModels.Productos.ProductosIndexVM
 
 @{
     var p = Model.CategoriasPager;
@@ -98,16 +98,6 @@
                                     }
                                 </form>
 
-                                <!-- Eliminar -->
-                                <button type="button"
-                                        class="btn btn-outline-danger btn-sm btn-action"
-                                        title="Eliminar"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#modalEliminarCategoria"
-                                        data-id="@c.Id"
-                                        data-nombre="@c.Nombre">
-                                    <i class="bi bi-trash"></i>
-                                </button>
 
                         </td>
                     </tr>

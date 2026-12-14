@@ -1,17 +1,8 @@
-﻿@model Valentina_Clear.ViewModels.Productos.ProductosIndexVM
+@model Valentina_Clear.ViewModels.Productos.ProductosIndexVM
 
 @{
     ViewData["Title"] = "Productos";
 }
-@* @if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">@TempData["Success"]</div>
-}
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger">@TempData["Error"]</div>
-} *@
-
 <div class="page-container">
 
     @await Html.PartialAsync("Index/_ProductosHeader", Model)
@@ -40,3 +31,7 @@
     @await Html.PartialAsync("Index/_ProductosModals", Model)
 
 </div>
+
+@section Scripts {
+    <script src="~/js/productos.js" asp-append-version="true"></script>
+}

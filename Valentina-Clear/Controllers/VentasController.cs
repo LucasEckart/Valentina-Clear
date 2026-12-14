@@ -1,246 +1,86 @@
 ﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Valentina_Clear.Application.Servicios;
 using Valentina_Clear.Application.Servicios.Ventas;
 using Valentina_Clear.Infrastructure.Identity;
 using Valentina_Clear.ViewModels.Ventas;
 
 namespace Valentina_Clear.Controllers
 {
+    /// <summary>
+    /// Ventas. La dueña (Admin) y la cuenta del local venden igual (F-01).
+    /// Todo se hace sobre el local actual (hoy, el único).
+    /// </summary>
     [Authorize]
     public class VentasController : Controller
     {
-        private readonly IVentasService _service;
+        private const int PageSize = 8;
 
-        public VentasController(IVentasService service)
+        private readonly IVentasService _service;
+        private readonly ILocalActual _localActual;
+        private readonly UserManager<ApplicationUser> _users;
+
+        public VentasController(IVentasService service, ILocalActual localActual, UserManager<ApplicationUser> users)
         {
             _service = service;
+            _localActual = localActual;
+            _users = users;
         }
 
-        // Helpers
-        private async Task<int> LocalIdActualAsync()
-        {
-            var localId = await User.GetLocalIdAsync(HttpContext.RequestServices);
-            if (localId == null) throw new Exception("No se pudo determinar el LocalId del usuario logueado.");
-            return localId.Value;
-        }
+        private Task<int> LocalIdAsync() => _localActual.GetLocalIdAsync(User);
 
-        private bool IsAdmin()
-            => User.IsInRole("Admin");
-
-        /// <summary>
-        /// Para NO-admin: siempre devuelve su localId.
-        /// Para admin: si filtros.LocalId viene, usa ese. Si no, null = todos los locales.
-        /// </summary>
-        private async Task<int?> ResolveLocalScopeAsync(VentasFiltrosVM? filtros)
-        {
-            if (IsAdmin())
-                return filtros?.LocalId; // null => todos
-
-            return await LocalIdActualAsync();
-        }
-
-        // =========================
-        // Index (pantalla principal)
-        // =========================
         [HttpGet]
-        public async Task<IActionResult> Index([FromQuery] VentasFiltrosVM? filtros, int page = 1, int pageSize = 8)
+        public async Task<IActionResult> Index([FromQuery] VentasFiltrosVM? filtros, int page = 1)
         {
-            try
-            {
-                filtros ??= new VentasFiltrosVM();
-
-                // ✅ no-admin fuerza local; admin usa filtros.LocalId (o null => todos)
-                var localScope = await ResolveLocalScopeAsync(filtros);
-
-                var vm = await _service.BuildIndexAsync(localScope, filtros, page, pageSize);
-
-                // Si querés que la vista sepa si es admin (para ocultar botón "Nueva venta")
-                ViewBag.IsAdmin = IsAdmin();
-
-                return View(vm);
-            }
-            catch (Exception ex)
-            {
-                return View("Error", new Models.ErrorViewModel { RequestId = ex.Message });
-            }
+            var vm = await _service.BuildIndexAsync(await LocalIdAsync(), filtros ?? new VentasFiltrosVM(), page, PageSize);
+            return View(vm);
         }
 
-        // =========================
-        // Table (partial AJAX)
-        // =========================
         [HttpGet]
-        public async Task<IActionResult> Table([FromQuery] VentasFiltrosVM? filtros, int page = 1, int pageSize = 8)
+        public async Task<IActionResult> Table([FromQuery] VentasFiltrosVM? filtros, int page = 1)
         {
-            try
-            {
-                filtros ??= new VentasFiltrosVM();
-
-                var localScope = await ResolveLocalScopeAsync(filtros);
-
-                var table = await _service.BuildTableAsync(localScope, filtros, page, pageSize);
-                return PartialView("_VentasTable", table);
-            }
-            catch (Exception ex)
-            {
-                Response.StatusCode = 400;
-                return Content(ex.Message);
-            }
+            var table = await _service.BuildTableAsync(await LocalIdAsync(), filtros ?? new VentasFiltrosVM(), page, PageSize);
+            return PartialView("_VentasTable", table);
         }
 
-        // =========================
-        // Modal Nueva Venta (partial)
-        // =========================
         [HttpGet]
         public async Task<IActionResult> NuevaVentaModal()
-        {
-            try
-            {
-                // ✅ Admin no puede vender
-                if (IsAdmin())
-                {
-                    Response.StatusCode = 403;
-                    return Content("El usuario Admin no puede registrar ventas.");
-                }
+            => PartialView("_NuevaVentaModal", await _service.BuildNuevaVentaAsync(await LocalIdAsync()));
 
-                var localId = await LocalIdActualAsync();
-                var vm = await _service.BuildNuevaVentaAsync(localId);
-                return PartialView("_NuevaVentaModal", vm);
-            }
-            catch (Exception ex)
-            {
-                Response.StatusCode = 400;
-                return Content(ex.Message);
-            }
-        }
-
-        // =========================
-        // Buscar SKUs (autocomplete)
-        // =========================
         [HttpGet]
         public async Task<IActionResult> BuscarSkus(string term, int take = 20)
-        {
-            try
-            {
-                if (IsAdmin())
-                {
-                    Response.StatusCode = 403;
-                    return Content("El usuario Admin no puede registrar ventas.");
-                }
+            => Json(await _service.BuscarSkusAsync(await LocalIdAsync(), term, take));
 
-                var localId = await LocalIdActualAsync();
-                var items = await _service.BuscarSkusAsync(localId, term, take);
-                return Json(items);
-            }
-            catch (Exception ex)
-            {
-                Response.StatusCode = 400;
-                return Content(ex.Message);
-            }
-        }
-
-        // =========================
-        // Buscar Clientes (autocomplete)
-        // =========================
         [HttpGet]
         public async Task<IActionResult> BuscarClientes(string term, int take = 20)
-        {
-            try
-            {
-                if (IsAdmin())
-                {
-                    Response.StatusCode = 403;
-                    return Content("El usuario Admin no puede registrar ventas.");
-                }
+            => Json(await _service.BuscarClientesAsync(await LocalIdAsync(), term, take));
 
-                var localId = await LocalIdActualAsync();
-                var items = await _service.BuscarClientesAsync(localId, term, take);
-                return Json(items);
-            }
-            catch (Exception ex)
-            {
-                Response.StatusCode = 400;
-                return Content(ex.Message);
-            }
-        }
-
-        // =========================
-        // Confirmar Venta (POST JSON)
-        // =========================
-        [HttpPost]
-        [ValidateAntiForgeryToken]
+        [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Confirmar([FromBody] ConfirmarVentaVM vm)
         {
-            try
-            {
-                if (IsAdmin())
-                {
-                    Response.StatusCode = 403;
-                    return Content("El usuario Admin no puede registrar ventas.");
-                }
+            if (!ModelState.IsValid)
+                throw new ReglaNegocioException("Los datos de la venta no son válidos.");
 
-                var localId = await LocalIdActualAsync();
-
-                if (!ModelState.IsValid)
-                {
-                    Response.StatusCode = 400;
-                    return Content("Datos inválidos.");
-                }
-
-                var ventaId = await _service.ConfirmarAsync(localId, vm);
-                return Ok(new { ventaId });
-            }
-            catch (Exception ex)
-            {
-                Response.StatusCode = 400;
-                return Content(ex.Message);
-            }
+            // F-02: el usuario sale de la sesión, nunca del formulario.
+            var usuarioId = _users.GetUserId(User)!;
+            var ventaId = await _service.ConfirmarAsync(await LocalIdAsync(), usuarioId, vm);
+            return Ok(new { ventaId });
         }
 
-        // =========================
-        // Detalle (modal partial)
-        // =========================
         [HttpGet]
         public async Task<IActionResult> Detalle(int id)
         {
-            try
-            {
-                // ✅ admin puede ver cualquier detalle (localScope null)
-                int? localScope = IsAdmin() ? null : await LocalIdActualAsync();
-
-                var vm = await _service.GetDetalleAsync(id, localScope);
-                if (vm == null) return NotFound();
-
-                return PartialView("_VentaDetalleModal", vm);
-            }
-            catch (Exception ex)
-            {
-                Response.StatusCode = 400;
-                return Content(ex.Message);
-            }
+            var vm = await _service.GetDetalleAsync(id, await LocalIdAsync());
+            return vm == null ? NotFound() : PartialView("_VentaDetalleModal", vm);
         }
 
-        // =========================
-        // Toggle Estado (POST) - sin confirmación
-        // =========================
-        [HttpPost]
-        [ValidateAntiForgeryToken]
+        /// <summary>Anular / volver a confirmar una venta (sin borrarla).</summary>
+        [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> ToggleEstado(int id)
         {
-            try
-            {
-                // ✅ admin: localScope null para poder togglear cualquier venta
-                int? localScope = IsAdmin() ? null : await LocalIdActualAsync();
-
-                await _service.ToggleEstadoAsync(id, localScope);
-
-                // refresca partial (mantiene filtros si los mandás por query después; por ahora como lo tenías)
-                return await Table(null, 1);
-            }
-            catch (Exception ex)
-            {
-                Response.StatusCode = 400;
-                return Content(ex.Message);
-            }
+            await _service.ToggleEstadoAsync(id, await LocalIdAsync());
+            return await Table(null, 1);
         }
     }
 }

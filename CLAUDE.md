@@ -36,7 +36,7 @@ Una fase no está cerrada hasta completar todos los pasos, en este orden:
 - `UseForwardedHeaders` con `KnownNetworks`/`KnownProxies` vaciados (la app corre detrás de un proxy HTTPS).
 - En `docker-compose.yml`: atar la app a `127.0.0.1:8080` (Docker se saltea UFW). La base ya está atada a `127.0.0.1`.
 - Contraseña del admin fija en `IdentitySeeder.cs` (`Admin123!`): pasarla a variable de entorno.
-- Fijar la cultura `es-AR` (en Linux, los montos salen con formato invariante).
+- Fijar la cultura `es-AR` (en Linux, los montos salen con formato invariante). Puede adelantarse: ver el pendiente 16 de la especificación.
 - Build pesado en un VPS chico: agregar swap o compilar la imagen afuera.
 
 ## Qué hace la app hoy

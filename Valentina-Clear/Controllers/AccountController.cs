@@ -1,7 +1,7 @@
-﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Valentina_Clear.Application.Servicios.Usuarios;
 using Valentina_Clear.Infrastructure.Identity;
 using Valentina_Clear.ViewModels.Account;
 
@@ -11,11 +11,13 @@ namespace Valentina_Clear.Controllers
     {
         private readonly SignInManager<ApplicationUser> _signIn;
         private readonly UserManager<ApplicationUser> _users;
+        private readonly IUsuariosService _usuarios;
 
-        public AccountController(SignInManager<ApplicationUser> signIn, UserManager<ApplicationUser> users)
+        public AccountController(SignInManager<ApplicationUser> signIn, UserManager<ApplicationUser> users, IUsuariosService usuarios)
         {
             _signIn = signIn;
             _users = users;
+            _usuarios = usuarios;
         }
 
         [HttpGet]
@@ -37,7 +39,7 @@ namespace Valentina_Clear.Controllers
 
             if (user == null || !user.Activo)
             {
-                ModelState.AddModelError("", "Credenciales inválidas.");
+                ModelState.AddModelError("", "Usuario o contraseña incorrectos.");
                 return View(vm);
             }
 
@@ -46,35 +48,16 @@ namespace Valentina_Clear.Controllers
 
             if (!res.Succeeded)
             {
-                ModelState.AddModelError("", "Credenciales inválidas.");
+                ModelState.AddModelError("", "Usuario o contraseña incorrectos.");
                 return View(vm);
             }
 
-            // ✅ CLAIM localId + refrescar cookie
-            await UpsertLocalIdClaimAndRefreshCookie(user, vm.RememberMe);
+            await _usuarios.RegistrarIngresoAsync(user.Id);
 
             if (!string.IsNullOrWhiteSpace(vm.ReturnUrl) && Url.IsLocalUrl(vm.ReturnUrl))
                 return Redirect(vm.ReturnUrl);
 
             return RedirectToAction("Index", "Ventas");
-        }
-
-        private async Task UpsertLocalIdClaimAndRefreshCookie(ApplicationUser user, bool rememberMe)
-        {
-            // borra claim viejo si existe
-            var claims = await _users.GetClaimsAsync(user);
-            var existing = claims.FirstOrDefault(c => c.Type == "localId");
-            if (existing != null) await _users.RemoveClaimAsync(user, existing);
-
-            // agrega claim nuevo si tiene LocalId
-            if (user.LocalId.HasValue)
-            {
-                await _users.AddClaimAsync(user, new Claim("localId", user.LocalId.Value.ToString()));
-            }
-
-            // refrescar cookie para que el claim viaje en la sesión actual
-            await _signIn.SignOutAsync();
-            await _signIn.SignInAsync(user, isPersistent: rememberMe);
         }
 
         [HttpPost]

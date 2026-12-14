@@ -1,18 +1,19 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Valentina_Clear.Application.Services.Clientes;
-using Valentina_Clear.Application.Services.Ventas;
+using Valentina_Clear.Application.Servicios.Clientes;
 using Valentina_Clear.Application.Servicios.Locales;
+using Valentina_Clear.Application.Servicios.Productos;
+using Valentina_Clear.Application.Servicios.Usuarios;
 using Valentina_Clear.Application.Servicios.Ventas;
 using Valentina_Clear.Infrastructure.Data;
 using Valentina_Clear.Infrastructure.Identity;
-using Valentina_Clear.Models.Entidades;
+using Valentina_Clear.Infrastructure.Web;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// MVC
-builder.Services.AddControllersWithViews();
+// MVC + manejo único de errores (ReglaNegocioException → mensaje para la usuaria)
+builder.Services.AddControllersWithViews(opt => opt.Filters.Add<ManejoErroresFilter>());
 
 // Claves que firman las cookies de login: en Docker se guardan en un volumen
 // para que las sesiones sobrevivan a reinicios y recreaciones del contenedor.
@@ -27,6 +28,9 @@ if (!string.IsNullOrWhiteSpace(keysPath))
 // DbContext (PostgreSQL)
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// Salud: /salud responde 200 si la app llega a la base (healthcheck de docker-compose)
+builder.Services.AddHealthChecks().AddCheck<BaseDeDatosHealthCheck>("base");
 
 // Identity
 builder.Services
@@ -49,10 +53,22 @@ builder.Services.ConfigureApplicationCookie(opt =>
     opt.SlidingExpiration = true;
 });
 
-// Servicios de aplicaci�n
+// Si se desactiva un usuario o se le cambia el perfil, su sesión abierta se cierra
+// en el próximo pedido después de este intervalo (F-01).
+builder.Services.Configure<SecurityStampValidatorOptions>(opt =>
+    opt.ValidationInterval = TimeSpan.FromMinutes(1));
+
+// Servicios de aplicación: toda escritura pasa por un servicio
+builder.Services.AddScoped<ILocalActual, LocalActual>();
 builder.Services.AddScoped<ILocalesService, LocalesService>();
+builder.Services.AddScoped<IUsuariosService, UsuariosService>();
 builder.Services.AddScoped<IClientesService, ClientesService>();
 builder.Services.AddScoped<IVentasService, VentasService>();
+builder.Services.AddScoped<IProductosService, ProductosService>();
+builder.Services.AddScoped<ICategoriasService, CategoriasService>();
+builder.Services.AddScoped<IMarcasService, MarcasService>();
+builder.Services.AddScoped<IProductosBaseService, ProductosBaseService>();
+builder.Services.AddScoped<ISkusService, SkusService>();
 
 
 var app = builder.Build();
@@ -80,6 +96,8 @@ app.MapControllerRoute(
     pattern: "{controller=Account}/{action=Login}/{id?}")
    .WithStaticAssets();
 
+app.MapHealthChecks("/salud").AllowAnonymous();
+
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
@@ -89,8 +107,11 @@ using (var scope = app.Services.CreateScope())
     var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
     var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
 
-    await IdentitySeeder.SeedAsync(context, userManager, roleManager);
+    await IdentitySeeder.SeedAsync(context, userManager, roleManager, app.Configuration);
 }
 
 
 app.Run();
+
+// Visible para el proyecto de tests (WebApplicationFactory<Program>)
+public partial class Program { }

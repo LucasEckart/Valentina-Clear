@@ -1,4 +1,4 @@
-﻿@model Valentina_Clear.ViewModels.Clientes.ClientesTableVM
+@model Valentina_Clear.ViewModels.Clientes.ClientesTableVM
 
 <div class="card shadow-sm">
     <div class="card-body p-0">
@@ -71,15 +71,6 @@
                                                 data-id="@c.Id"
                                                 title="@(c.Activo ? "Desactivar" : "Activar")">
                                             <i class="bi bi-arrow-repeat"></i>
-                                        </button>
-                                        <button type="button"
-                                                class="btn-accion eliminar btn-cli-delete"
-                                                data-id="@c.Id"
-                                                data-nombre="@c.Nombre @c.Apellido"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#modalClienteDelete"
-                                                title="Eliminar">
-                                            <i class="bi bi-trash"></i>
                                         </button>
 
 

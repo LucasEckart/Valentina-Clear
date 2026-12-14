@@ -1,4 +1,4 @@
-﻿@model Valentina_Clear.ViewModels.Ventas.VentaDetalleVM
+@model Valentina_Clear.ViewModels.Ventas.VentaDetalleVM
 @using Valentina_Clear.Models.Enums
 
 <div class="modal fade" id="modalVentaDetalle" tabindex="-1" aria-hidden="true">
@@ -43,9 +43,14 @@
                                 </div>
                             </div>
 
-                            <div class="col-md-8">
+                            <div class="col-md-4">
                                 <div class="text-muted small">Cliente</div>
                                 <div class="fw-semibold">@(Model.ClienteDisplay ?? "-")</div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="text-muted small">Vendió</div>
+                                <div class="fw-semibold">@Model.Vendio</div>
                             </div>
 
                             <div class="col-md-4 text-md-end">

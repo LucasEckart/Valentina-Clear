@@ -1,4 +1,4 @@
-﻿@model Valentina_Clear.ViewModels.Ventas.VentasIndexVM
+@model Valentina_Clear.ViewModels.Ventas.VentasIndexVM
 
 @{
     ViewData["Title"] = "Ventas";
@@ -10,12 +10,9 @@
 
 <div class="d-flex align-items-center justify-content-between mb-3">
     <h2 class="mb-0"></h2>
-    @if (!(ViewBag.IsAdmin ?? false))
-    {
-        <button class="btn btn-primary" id="btnNuevaVenta">
-            + Nueva venta
-        </button>
-    }
+    <button class="btn btn-primary" id="btnNuevaVenta">
+        + Nueva venta
+    </button>
 </div>
 
 <div class="row g-3 mb-3">
@@ -79,68 +76,5 @@
 <div id="modalsHost"></div>
 
 @section Scripts {
-    <script>
-        const ventas = (function () {
-            const wrap = document.getElementById("ventasTableWrap");
-            const modalsHost = document.getElementById("modalsHost");
-
-            const getFilters = () => ({
-                desde: document.getElementById("fDesde").value || null,
-                hasta: document.getElementById("fHasta").value || null,
-                q: document.getElementById("fQ").value || null
-            });
-
-            async function refreshTable(page = 1) {
-                const f = getFilters();
-                const qs = new URLSearchParams({ page });
-
-                if (f.desde) qs.set("desde", f.desde);
-                if (f.hasta) qs.set("hasta", f.hasta);
-                if (f.q) qs.set("q", f.q);
-
-                const res = await fetch(`/Ventas/Table?${qs.toString()}`, {
-                    headers: { "X-Requested-With": "XMLHttpRequest" }
-                });
-
-                wrap.innerHTML = await res.text();
-            }
-
-            async function openNuevaVentaModal() {
-                const res = await fetch(`/Ventas/NuevaVentaModal`, {
-                    headers: { "X-Requested-With": "XMLHttpRequest" }
-                });
-
-                modalsHost.innerHTML = await res.text();
-
-                const el = document.getElementById("modalNuevaVenta");
-                const modal = new bootstrap.Modal(el);
-                modal.show();
-
-                el.addEventListener("hidden.bs.modal", () => {
-                    modalsHost.innerHTML = "";
-                }, { once: true });
-            }
-
-            async function openDetalle(id) {
-                const res = await fetch(`/Ventas/Detalle?id=${id}`, {
-                    headers: { "X-Requested-With": "XMLHttpRequest" }
-                });
-
-                modalsHost.innerHTML = await res.text();
-
-                const el = document.getElementById("modalVentaDetalle");
-                const modal = new bootstrap.Modal(el);
-                modal.show();
-
-                el.addEventListener("hidden.bs.modal", () => {
-                    modalsHost.innerHTML = "";
-                }, { once: true });
-            }
-
-            return { refreshTable, openNuevaVentaModal, openDetalle };
-        })();
-
-        document.getElementById("btnFiltrar").addEventListener("click", () => ventas.refreshTable(1));
-        document.getElementById("btnNuevaVenta").addEventListener("click", () => ventas.openNuevaVentaModal());
-    </script>
+    <script src="~/js/ventas.js" asp-append-version="true"></script>
 }

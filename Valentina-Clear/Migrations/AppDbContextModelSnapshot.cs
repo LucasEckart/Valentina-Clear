@@ -537,6 +537,10 @@ namespace Valentina_Clear.Migrations
                     b.Property<decimal>("Total")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("UsuarioId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ClienteId");
@@ -551,6 +555,8 @@ namespace Valentina_Clear.Migrations
                         .IsUnique();
 
                     b.HasIndex("TipoVentaId");
+
+                    b.HasIndex("UsuarioId");
 
                     b.ToTable("Ventas");
                 });
@@ -724,6 +730,12 @@ namespace Valentina_Clear.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Valentina_Clear.Infrastructure.Identity.ApplicationUser", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Cliente");
 
                     b.Navigation("Local");
@@ -731,6 +743,8 @@ namespace Valentina_Clear.Migrations
                     b.Navigation("MedioPago");
 
                     b.Navigation("TipoVenta");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("Valentina_Clear.Models.Entidades.VentaItem", b =>

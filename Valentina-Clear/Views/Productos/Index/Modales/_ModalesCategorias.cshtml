@@ -1,0 +1,127 @@
+@model Valentina_Clear.ViewModels.Productos.ProductosIndexVM
+
+<!-- Modal: Nueva Categoría -->
+<div class="modal fade" id="modalNuevaCategoria" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Nueva categoría</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <form asp-controller="Categorias" asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="modal-body">
+                    <input type="hidden" name="returnTab" value="categorias" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Nombre</label>
+                        <input name="nombre" class="form-control" maxlength="60" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Descripción (opcional)</label>
+                        <input name="descripcion" class="form-control" maxlength="160" />
+                    </div>
+                    @*                     <div class="mb-0">
+                        <label class="form-label">Color de identificación (opcional)</label>
+
+                        <div class="d-flex align-items-center gap-2">
+                            <!-- Picker -->
+                            <input type="color"
+                                   class="form-control form-control-color"
+                                   id="catColorPicker"
+                                   value="#6366f1"
+                                   title="Elegir color" />
+
+                            <!-- Hex -->
+                            <input type="text"
+                                   class="form-control"
+                                   id="catColorHex"
+                                   name="colorHex"
+                                   maxlength="12"
+                                   placeholder="Ej: #6366f1" />
+                        </div>
+                    </div>
+ *@
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        Guardar
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="modalEditarCategoria" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Editar categoría</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <form asp-controller="Categorias" asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="modal-body">
+                    <input type="hidden" name="returnTab" value="categorias" />
+                    <input type="hidden" name="id" id="catEditId" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Nombre</label>
+                        <input name="nombre" id="catEditNombre" class="form-control" maxlength="60" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Descripción</label>
+                        <input name="descripcion" id="catEditDescripcion" class="form-control" maxlength="160" />
+                    </div>
+
+                   @*  <div class="mb-0">
+                        <label class="form-label">Color de identificación (opcional)</label>
+
+                        <div class="d-flex align-items-center gap-2">
+                            <!-- Preview (cuadradito) -->
+                            <span id="catEditColorPreview"
+                                  class="rounded border"
+                                  style="width: 38px; height: 38px; display:inline-block; background: transparent;">
+                            </span>
+
+                            <!-- Picker -->
+                            <input type="color"
+                                   class="form-control form-control-color"
+                                   id="catEditColorPicker"
+                                   value="#000000"
+                                   title="Elegir color" />
+
+                            <!-- Hex -->
+                            <input type="text"
+                                   class="form-control"
+                                   id="catEditColorHex"
+                                   name="colorHex"
+                                   maxlength="12"
+                                   placeholder="#6366f1" />
+                        </div>
+                    </div> *@
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

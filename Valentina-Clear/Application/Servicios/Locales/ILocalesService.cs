@@ -1,4 +1,4 @@
-﻿using Valentina_Clear.ViewModels.Locales;
+using Valentina_Clear.ViewModels.Locales;
 
 namespace Valentina_Clear.Application.Servicios.Locales
 {
@@ -10,7 +10,6 @@ namespace Valentina_Clear.Application.Servicios.Locales
         Task CreateAsync(LocalFormVM form);
         Task UpdateAsync(LocalFormVM form);
         Task ToggleActivoAsync(int id);
-        Task DeleteAsync(int id);
 
     }
 }
