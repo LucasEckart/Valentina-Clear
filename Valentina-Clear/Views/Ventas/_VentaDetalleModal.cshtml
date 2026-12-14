@@ -1,5 +1,7 @@
 @model Valentina_Clear.ViewModels.Ventas.VentaDetalleVM
 @using Valentina_Clear.Models.Enums
+@using Valentina_Clear.Infrastructure
+@using Valentina_Clear.Application.Servicios.Ganancia
 
 <div class="modal fade" id="modalVentaDetalle" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-fullscreen-sm-down">
@@ -55,7 +57,21 @@
 
                             <div class="col-6 col-md-4 text-md-end">
                                 <div class="text-muted small">Total</div>
-                                <div class="fs-4 fw-bold">@Valentina_Clear.Infrastructure.Formato.Pesos(Model.Total)</div>
+                                <div class="fs-4 fw-bold">@Formato.Pesos(Model.Total)</div>
+                            </div>
+
+                            @* F-05: ganancia de la venta *@
+                            <div class="col-12 text-md-end">
+                                <div class="text-muted small">Ganancia</div>
+                                <div class="fs-5 fw-bold @(Model.Ganancia < 0 ? "text-danger" : "text-success")">@Formato.Pesos(Model.Ganancia)</div>
+                                @if (Ganancias.AvisoSinCosto(Model.ItemsSinCosto) is string aviso)
+                                {
+                                    <div class="small text-warning-emphasis">@aviso</div>
+                                }
+                                @if (Model.EstadoVenta == EstadoVenta.Anulada)
+                                {
+                                    <div class="small text-muted">Venta anulada: no suma en los totales.</div>
+                                }
                             </div>
                         </div>
                     </div>
@@ -70,6 +86,7 @@
                                 <th class="text-center" style="width:120px;">Cant.</th>
                                 <th class="text-end" style="width:160px;">P.Unit</th>
                                 <th class="text-end" style="width:160px;">Subt</th>
+                                <th class="text-end" style="width:140px;">Ganancia</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -78,15 +95,32 @@
                                 <tr>
                                     <td class="celda-titulo">@it.ProductoDisplay</td>
                                     <td class="text-center" data-label="Cantidad">@Valentina_Clear.Infrastructure.Formato.Cantidad(it.Cantidad)</td>
-                                    <td class="text-end" data-label="Precio">@Valentina_Clear.Infrastructure.Formato.Pesos(it.PrecioUnitario)</td>
-                                    <td class="text-end fw-semibold" data-label="Subtotal">@Valentina_Clear.Infrastructure.Formato.Pesos(it.Subtotal)</td>
+                                    <td class="text-end" data-label="Precio">
+                                        @Formato.Pesos(it.PrecioUnitario)
+                                        @if (it.PrecioCambiado)
+                                        {
+                                            <div class="small text-warning-emphasis">Vale @Formato.Pesos(it.PrecioProducto)</div>
+                                        }
+                                    </td>
+                                    <td class="text-end fw-semibold" data-label="Subtotal">@Formato.Pesos(it.Subtotal)</td>
+                                    <td class="text-end" data-label="Ganancia">
+                                        @if (it.Ganancia is decimal g)
+                                        {
+                                            <span class="@(g < 0 ? "text-danger fw-semibold" : "")">@Formato.Pesos(g)</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Sin costo</span>
+                                        }
+                                    </td>
                                 </tr>
                             }
                         </tbody>
                         <tfoot>
                             <tr>
                                 <td colspan="3" class="text-end fw-bold">TOTAL</td>
-                                <td class="text-end fw-bold">@Valentina_Clear.Infrastructure.Formato.Pesos(Model.Total)</td>
+                                <td class="text-end fw-bold">@Formato.Pesos(Model.Total)</td>
+                                <td></td>
                             </tr>
                         </tfoot>
                     </table>

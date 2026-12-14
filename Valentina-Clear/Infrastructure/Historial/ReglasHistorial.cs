@@ -18,6 +18,7 @@ namespace Valentina_Clear.Infrastructure.Historial
         public const string CampoPerfil = "Perfil";
         public const string CampoContrasena = "Contraseña";
         public const string CampoTotal = "Total";
+        public const string CampoCobroDistinto = "Cobró distinto";
         public const string ContrasenaCambiada = "cambiada";
 
         public static readonly IReadOnlyDictionary<Type, Regla> Reglas = new Dictionary<Type, Regla>
@@ -41,7 +42,9 @@ namespace Valentina_Clear.Infrastructure.Historial
                     new("Cliente", "el cliente", [nameof(Venta.ClienteId)], v => v.Nombres.ClienteAsync(v[nameof(Venta.ClienteId)] as int?)),
                     Texto("Nota", "la nota", nameof(Venta.Observacion)),
                     // Los ítems van dentro de la venta (no tienen propiedades propias acá: solo se muestran en el alta).
-                    new("Productos", "los productos", [], ProductosDeVentaAsync)
+                    new("Productos", "los productos", [], ProductosDeVentaAsync),
+                    // F-08: lo que se cobró distinto del precio del producto.
+                    new(CampoCobroDistinto, "lo cobrado distinto", [], CobroDistintoAsync)
                 ]
             },
 
@@ -59,7 +62,8 @@ namespace Valentina_Clear.Infrastructure.Historial
                     new("Tamaño", "el tamaño", [nameof(Producto.TamanoCantidad), nameof(Producto.TamanoUnidad)],
                         v => ValueTask.FromResult(Tamano(v[nameof(Producto.TamanoCantidad)] as decimal?, v[nameof(Producto.TamanoUnidad)] as string))),
                     Texto("Código de barras", "el código de barras", nameof(Producto.CodigoBarra)),
-                    Pesos("Precio", "el precio", nameof(Producto.PrecioVenta))
+                    Pesos("Precio", "el precio", nameof(Producto.PrecioVenta)),
+                    Pesos("Costo", "el costo", nameof(Producto.Costo))
                 ]
             },
 
@@ -209,6 +213,21 @@ namespace Valentina_Clear.Infrastructure.Historial
 
         public static string NombreCliente(string? apellido, string? nombre)
             => string.Join(", ", new[] { apellido, nombre }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()));
+
+        /// <summary>"Lavandina Ayudín 1 L a $1.000,00 (vale $1.200,00)", por cada producto cobrado distinto.</summary>
+        private static async ValueTask<string?> CobroDistintoAsync(Valores v)
+        {
+            if (v.Entidad is not Venta venta) return null;
+
+            var lineas = new List<string>();
+            foreach (var item in venta.Items.Where(i => i.PrecioCambiado))
+            {
+                var nombre = await v.Nombres.ProductoAsync(item.ProductoId) ?? $"producto {item.ProductoId}";
+                var vale = item.PrecioProducto.HasValue ? $"vale {Formato.Pesos(item.PrecioProducto.Value)}" : "no tenía precio";
+                lineas.Add($"{nombre} a {Formato.Pesos(item.PrecioUnitario)} ({vale})");
+            }
+            return lineas.Count == 0 ? null : string.Join("; ", lineas);
+        }
 
         private static async ValueTask<string?> ProductosDeVentaAsync(Valores v)
         {

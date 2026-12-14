@@ -8,7 +8,7 @@
 
 ## Fase actual
 
-**Fase 2 cerrada** (14/12/2026). Próxima: **fase 3 — Costos, precios y ganancia** (F-04, F-08, F-05). No se arranca hasta que el usuario lo pida.
+**Fase 3 cerrada** (14/12/2026). Próxima: **fase 4 — Stock de envasados y reposición** (F-06 envasados, F-07). No se arranca hasta que el usuario lo pida, y necesita antes la respuesta de la dueña sobre el stock negativo (pendiente 8).
 
 Pendientes de la dueña que siguen abiertos y bloquean fases futuras: el 8 (stock negativo, fase 4) y los 5, 6, 11 y 12 (sueltos, fase 5). El 10 (categoría o marca desactivadas al vender) quedó como estaba: al vender solo cuenta si el producto está activo.
 
@@ -21,7 +21,7 @@ Pendientes de la dueña que siguen abiertos y bloquean fases futuras: el 8 (stoc
 | 0 — Puesta al día | F-01, F-02, F-10 (+ reorganización y tests) | Cerrada | Sí: recorrido manual completo (`docs/fase-0-recorrido.md`, A a E) | 14/12/2026 |
 | 1 — Celular | F-09 (+ cultura es-AR, pendiente 16) | Cerrada | Sí: recorrido manual a 360 px (`docs/fase-1-recorrido.md`, A a F) | 14/12/2026 |
 | 2 — Historial | F-03 | Cerrada | Sí: recorrido manual (`docs/fase-2-recorrido.md`, A a C) | 14/12/2026 |
-| 3 — Costos, precios y ganancia | F-04, F-08, F-05 | Pendiente | — | — |
+| 3 — Costos, precios y ganancia | F-04, F-08, F-05 (+ pendientes 14 y 15) | Cerrada | Sí: recorrido manual (`docs/fase-3-recorrido.md`, A a F) | 14/12/2026 |
 | 4 — Stock de envasados y reposición | F-06 (envasados), F-07 | Pendiente (para arrancar necesita el pendiente 8 de la dueña) | — | — |
 | 5 — Stock de sueltos | F-06 (sueltos) | Pendiente (para arrancar necesita los pendientes 5 y 6 de la dueña) | — | — |
 
@@ -97,10 +97,31 @@ _Vacío por ahora._
 | D-50 | Cada registro copia los nombres ("Lavandina Ayudín 1 L", la categoría, la cuenta) y guarda los valores ya en texto del negocio ("$1.350,00"). La contraseña nunca se guarda: solo que cambió. | F-03: el registro conserva sus datos aunque después cambie o se desactive lo que nombra. | 14/12/2026 |
 | D-51 | Filtros del historial: fecha, cuenta, "Sobre qué" (ventas, productos…) y "Acción" (altas, cambios, anulaciones, activó o desactivó). "Anulaciones" incluye "Volvió a confirmar". Anular o desactivar no muestra un antes y un después aparte. | F-03 pide filtro por tipo de acción (hallazgo G-2 del revisor). El usuario aprobó los dos detalles en el recorrido. | 14/12/2026 |
 | D-52 | Lo que pasó antes de la fase 2 no se carga en el historial. | No hay datos reales (D-21) y no hay de dónde sacar quién hizo cada cosa. | 14/12/2026 |
+| D-53 | El costo puede quedar vacío ("sin costo") y $0 es un costo válido, distinto de vacío. Nunca negativo. El precio, si se carga, tiene que ser mayor a cero. | F-04: no es lo mismo no saber el costo que que no cueste nada (por ejemplo, una muestra gratis). | 14/12/2026 |
+| D-54 | La lista de productos muestra la diferencia entre precio y costo solo en pesos, sin porcentaje. El aviso y el filtro "sin costo" cuentan solo los productos activos. | Lo que la dueña quiere saber es cuánto le deja cada uno; el porcentaje suma jerga. Los inactivos no se venden: no "falta" su costo (hallazgo M-1 del revisor). | 14/12/2026 |
+| D-55 | Cambio rápido de precio y costo desde la lista (botón **Precio**), sin abrir el formulario completo. Vuelve a la misma lista, con sus filtros. | F-08: los precios se cambian sobre la marcha; tiene que ser un paso, también desde el celular. | 14/12/2026 |
+| D-56 | Cada ítem de venta congela el precio del producto (`PrecioProducto`) y su costo (`CostoUnitario`) al vender. Si lo cobrado difiere, el registro de la venta en el historial suma "Cobró distinto: … a $1.000,00 (vale $1.200,00)". | F-08 y F-05: el servidor conoce el precio y el costo; ni un cambio posterior del producto ni el formulario alteran la venta. | 14/12/2026 |
+| D-57 | Si llegan dos líneas del mismo producto con precios distintos, la venta se rechaza. Con el mismo precio, se suman. | Antes se quedaba en silencio con el último precio. La pantalla de venta ya junta el mismo producto en una línea, así que solo pasa armando el pedido a mano. | 14/12/2026 |
+| D-58 | La ganancia no se guarda: se calcula al consultar, con (precio cobrado − costo congelado) × cantidad, en un solo lugar (`Application/Servicios/Ganancia/Ganancias.cs`). Lo vendido sin costo no suma y se avisa cuántos productos quedaron afuera. Las anuladas no suman. | F-05. Calcularla de lo congelado da siempre el mismo resultado y no hay un número que se pueda desincronizar. | 14/12/2026 |
+| D-59 | Los números de arriba de Ventas siguen al período filtrado; sin fechas, muestran **Hoy**, y el título dice el período. Son cuatro: Ventas, Total vendido, **Promedio por venta** (antes "Ticket promedio") y Ganancia. Se recalculan al filtrar, anular o volver a confirmar, sin recargar la página. | Responde los pendientes 14 y 15 (decisión del usuario, con la recomendación). F-05 ubica la ganancia "en el período filtrado". | 14/12/2026 |
+| D-60 | Pantalla **Ganancia** en el menú, para las dos cuentas: por producto, de mayor a menor, con Hoy, Esta semana (desde el lunes), **Este mes** (la de entrada) o fechas elegidas. Una fecha que falta se completa y un rango al revés se da vuelta, sin error. | F-05. Los dos perfiles hacen las mismas tareas (D-05). Es una consulta: no tiene sentido frenar a la dueña con un error. | 14/12/2026 |
+| D-61 | Los montos negativos se escriben "-$150,00". | Así se escribe en Argentina; antes salía "$-150,00". | 14/12/2026 |
 
 ---
 
 ## Notas de sesión
+
+### 14/12/2026 — Fase 3 (cerrada)
+
+- F-04: costo por producto (`Producto.Costo`, vacío = "sin costo"), en el formulario (con lo que deja cada unidad, en vivo) y en la lista (Costo, Precio, Diferencia), con aviso y filtro "sin costo". El costo está en la regla de `Producto` en `ReglasHistorial`.
+- F-08: botón **Precio** en la lista (`ProductosService.CambiarPrecioAsync`); al vender se congelan `PrecioProducto` y `CostoUnitario` en cada ítem; "Cobró distinto" en el historial y "Vale $…" en el detalle de la venta; dos precios distintos para el mismo producto se rechazan.
+- F-05: ganancia en el detalle de la venta, en los números de Ventas (período filtrado) y en la pantalla **Ganancia** (`GananciaService`).
+- Pendientes 14 y 15 respondidos (D-59). Migración `CostosPreciosGanancia` (tres columnas).
+- Tests: 59 (se sumó `CostosPreciosGananciaTests`, con 13, y `/Ganancia/Index` a `CelularTests`).
+- Revisor:
+  - Primera pasada: LISTA PARA CERRAR, con 2 menores (el aviso y el filtro "sin costo" contaban distinto los inactivos; la documentación seguía en la fase 2). Se corrigieron los dos, y el atributo repetido en el paginado de Productos.
+  - Segunda: LISTA PARA CERRAR, sin hallazgos.
+- Recorrido manual (`docs/fase-3-recorrido.md`): A a F, todo ok. Medición con Chrome sin ventana a 360 px: Productos, ventana de Precio, Ventas, detalle y Ganancia no se desplazan de costado.
 
 ### 14/12/2026 — Fase 2 (cerrada)
 

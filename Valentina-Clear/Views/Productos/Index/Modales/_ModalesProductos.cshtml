@@ -91,16 +91,70 @@
                         <input name="codigoBarra" id="prodCodigoBarra" class="form-control" maxlength="40" autocomplete="off" />
                     </div>
 
-                    <div class="mb-0">
-                        <label class="form-label" for="prodPrecioVenta">Precio de venta</label>
-                        <input name="precioVenta" id="prodPrecioVenta" type="number" step="0.01" min="0"
-                               inputmode="decimal" class="form-control" />
+                    <div class="row g-2 mb-0">
+                        <div class="col-6">
+                            <label class="form-label" for="prodPrecioVenta">Precio de venta</label>
+                            <input name="precioVenta" id="prodPrecioVenta" type="number" step="0.01" min="0.01"
+                                   inputmode="decimal" class="form-control" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="prodCosto">Costo</label>
+                            <input name="costo" id="prodCosto" type="number" step="0.01" min="0"
+                                   inputmode="decimal" class="form-control" placeholder="Sin costo" />
+                        </div>
+                        <div class="col-12">
+                            <div class="form-text" id="prodDiferencia">Si no sabés el costo, dejalo vacío: queda como "sin costo".</div>
+                        </div>
                     </div>
                 </div>
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-primary" id="prodGuardar">Guardar</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@* F-08 / F-04: cambio rápido de precio y costo, sin el formulario completo. *@
+<div class="modal fade" id="modalPrecio" tabindex="-1" aria-hidden="true" aria-labelledby="modalPrecioTitulo">
+    <div class="modal-dialog modal-dialog-centered modal-sm modal-fullscreen-sm-down">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title mb-0" id="modalPrecioTitulo">Cambiar precio</h5>
+                    <div class="text-muted small" id="precioProductoNombre"></div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <form id="formPrecio" method="post" action="@Url.Action("CambiarPrecio", "Productos")">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="precioId" />
+                <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label" for="precioPrecioVenta">Precio de venta</label>
+                        <input name="precioVenta" id="precioPrecioVenta" type="number" step="0.01" min="0.01"
+                               inputmode="decimal" class="form-control form-control-lg" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="precioCosto">Costo</label>
+                        <input name="costo" id="precioCosto" type="number" step="0.01" min="0"
+                               inputmode="decimal" class="form-control form-control-lg" placeholder="Sin costo" />
+                    </div>
+
+                    <div class="text-muted" id="precioDiferencia"></div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
                 </div>
             </form>
 

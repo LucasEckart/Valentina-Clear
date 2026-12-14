@@ -167,7 +167,7 @@ namespace Valentina_Clear.Tests
             await using var scope = _app.Scope();
             var sufijo = Guid.NewGuid().ToString("N")[..6];
             return await scope.ServiceProvider.GetRequiredService<IProductosService>().CrearAsync(
-                new ProductoDatos(producto + " " + sufijo, "Cat " + sufijo, "Marca " + sufijo, 1, "L", null, 1200m));
+                new ProductoDatos(producto + " " + sufijo, "Cat " + sufijo, "Marca " + sufijo, 1, "L", null, 1200m, null));
         }
 
         private static async Task<ConfirmarVentaVM> VentaDeAsync(AppDbContext db, int productoId, decimal cantidad, decimal precio) => new()

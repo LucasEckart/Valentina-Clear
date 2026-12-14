@@ -80,7 +80,7 @@ namespace Valentina_Clear.Tests
             var svc = scope.ServiceProvider.GetRequiredService<IProductosService>();
 
             var nombre = $"Suavizante Vivere{s} 900 ml";
-            var id = await svc.CrearAsync(new ProductoDatos(nombre, "Cat " + s, null, null, null, null, 100m));
+            var id = await svc.CrearAsync(new ProductoDatos(nombre, "Cat " + s, null, null, null, null, 100m, null));
 
             // Mismo nombre con otras mayúsculas y acentos: se avisa.
             Assert.Equal(nombre, await svc.NombreRepetidoAsync($"suavízante VIVERE{s} 900 ML", excluirId: null));
@@ -88,7 +88,7 @@ namespace Valentina_Clear.Tests
             Assert.Null(await svc.NombreRepetidoAsync(nombre, excluirId: id));
 
             // Se puede guardar igual.
-            await svc.CrearAsync(new ProductoDatos($"suavizante vivere{s} 900 ml", "Cat " + s, null, null, null, null, 100m));
+            await svc.CrearAsync(new ProductoDatos($"suavizante vivere{s} 900 ml", "Cat " + s, null, null, null, null, 100m, null));
 
             // El aviso también está disponible para la pantalla.
             var nav = Navegador.Nuevo(_app);
@@ -103,7 +103,7 @@ namespace Valentina_Clear.Tests
             var s = Sufijo();
             await using var scope = _app.Scope();
             var id = await scope.ServiceProvider.GetRequiredService<IProductosService>()
-                .CrearAsync(new ProductoDatos("Lavandina suelta " + s, "Sueltos " + s, "  ", null, null, null, 800m));
+                .CrearAsync(new ProductoDatos("Lavandina suelta " + s, "Sueltos " + s, "  ", null, null, null, 800m, null));
 
             var p = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Productos.AsNoTracking().SingleAsync(x => x.Id == id);
             Assert.Null(p.MarcaId);
@@ -119,18 +119,18 @@ namespace Valentina_Clear.Tests
             await using var scope = _app.Scope();
             var svc = scope.ServiceProvider.GetRequiredService<IProductosService>();
 
-            var primero = await svc.CrearAsync(new ProductoDatos("Producto A " + s, "Cat " + s, null, null, null, codigo, 10m));
-            var otro = await svc.CrearAsync(new ProductoDatos("Producto B " + s, "Cat " + s, null, null, null, null, 10m));
+            var primero = await svc.CrearAsync(new ProductoDatos("Producto A " + s, "Cat " + s, null, null, null, codigo, 10m, null));
+            var otro = await svc.CrearAsync(new ProductoDatos("Producto B " + s, "Cat " + s, null, null, null, null, 10m, null));
 
             var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() =>
-                svc.CrearAsync(new ProductoDatos("Producto C " + s, "Cat " + s, null, null, null, codigo, 10m)));
+                svc.CrearAsync(new ProductoDatos("Producto C " + s, "Cat " + s, null, null, null, codigo, 10m, null)));
             Assert.Contains("ya lo tiene otro producto", ex.Message);
 
             await Assert.ThrowsAsync<ReglaNegocioException>(() =>
-                svc.EditarAsync(otro, new ProductoDatos("Producto B " + s, "Cat " + s, null, null, null, codigo, 10m)));
+                svc.EditarAsync(otro, new ProductoDatos("Producto B " + s, "Cat " + s, null, null, null, codigo, 10m, null)));
 
             // El mismo producto puede guardarse con su propio código.
-            await svc.EditarAsync(primero, new ProductoDatos("Producto A editado " + s, "Cat " + s, null, null, null, codigo, 12m));
+            await svc.EditarAsync(primero, new ProductoDatos("Producto A editado " + s, "Cat " + s, null, null, null, codigo, 12m, null));
         }
 
         [Fact]
@@ -141,11 +141,11 @@ namespace Valentina_Clear.Tests
             var s = Sufijo();
 
             await Assert.ThrowsAsync<ReglaNegocioException>(() =>
-                svc.CrearAsync(new ProductoDatos("Sin unidad " + s, "Cat " + s, null, 900m, null, null, 10m)));
+                svc.CrearAsync(new ProductoDatos("Sin unidad " + s, "Cat " + s, null, 900m, null, null, 10m, null)));
             await Assert.ThrowsAsync<ReglaNegocioException>(() =>
-                svc.CrearAsync(new ProductoDatos("Sin cantidad " + s, "Cat " + s, null, null, "ml", null, 10m)));
+                svc.CrearAsync(new ProductoDatos("Sin cantidad " + s, "Cat " + s, null, null, "ml", null, 10m, null)));
             await Assert.ThrowsAsync<ReglaNegocioException>(() =>
-                svc.CrearAsync(new ProductoDatos("Sin categoria " + s, " ", null, null, null, null, 10m)));
+                svc.CrearAsync(new ProductoDatos("Sin categoria " + s, " ", null, null, null, null, 10m, null)));
         }
 
         [Fact]
@@ -158,7 +158,7 @@ namespace Valentina_Clear.Tests
             var ventas = sp.GetRequiredService<IVentasService>();
             var db = sp.GetRequiredService<AppDbContext>();
 
-            var id = await productos.CrearAsync(new ProductoDatos("Detergente Inactivo " + s, "Cat " + s, null, null, null, null, 10m));
+            var id = await productos.CrearAsync(new ProductoDatos("Detergente Inactivo " + s, "Cat " + s, null, null, null, null, 10m, null));
             var localId = await Infrastructure.Identity.LocalActual.LocalPrincipalIdAsync(db);
 
             Assert.Contains(await ventas.BuscarProductosAsync(localId, "Inactivo " + s), x => x.Id == id);

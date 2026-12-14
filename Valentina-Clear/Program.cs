@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Valentina_Clear.Application.Servicios.Clientes;
+using Valentina_Clear.Application.Servicios.Ganancia;
 using Valentina_Clear.Application.Servicios.Historial;
 using Valentina_Clear.Application.Servicios.Locales;
 using Valentina_Clear.Application.Servicios.Productos;
@@ -81,6 +82,7 @@ builder.Services.AddScoped<IProductosService, ProductosService>();
 builder.Services.AddScoped<ICategoriasService, CategoriasService>();
 builder.Services.AddScoped<IMarcasService, MarcasService>();
 builder.Services.AddScoped<IHistorialService, HistorialService>();
+builder.Services.AddScoped<IGananciaService, GananciaService>();
 
 
 var app = builder.Build();

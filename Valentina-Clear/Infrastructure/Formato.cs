@@ -10,8 +10,9 @@ namespace Valentina_Clear.Infrastructure
     {
         public static readonly CultureInfo Cultura = CultureInfo.GetCultureInfo("es-AR");
 
-        /// <summary>Monto en pesos, con separador de miles y dos decimales: "$1.499,50".</summary>
-        public static string Pesos(decimal monto) => "$" + monto.ToString("N2", Cultura);
+        /// <summary>Monto en pesos, con separador de miles y dos decimales: "$1.499,50"; negativo, "-$150,00".</summary>
+        public static string Pesos(decimal monto)
+            => (monto < 0 ? "-$" : "$") + Math.Abs(monto).ToString("N2", Cultura);
 
         /// <summary>Monto en pesos, o "-" si no está cargado.</summary>
         public static string Pesos(decimal? monto) => monto.HasValue ? Pesos(monto.Value) : "-";

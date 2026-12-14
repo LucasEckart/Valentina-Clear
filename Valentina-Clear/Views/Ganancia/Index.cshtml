@@ -1,0 +1,127 @@
+@model Valentina_Clear.ViewModels.Ganancia.GananciaVM
+@using Valentina_Clear.Infrastructure
+@using Valentina_Clear.ViewModels.Ganancia
+@using Valentina_Clear.Application.Servicios.Ganancia
+
+@{
+    ViewData["Title"] = "Ganancia";
+    string Activo(PeriodoGanancia p) => Model.Periodo == p ? "btn-primary" : "btn-outline-primary";
+}
+
+<div class="page-container">
+
+    <p class="text-muted mb-3">
+        Cuánto dejó cada producto: lo cobrado menos lo que costaba al venderlo. Sin contar las ventas anuladas.
+    </p>
+
+    <!-- Período -->
+    <div class="card shadow-sm border-0 mb-3">
+        <div class="card-body">
+            <div class="d-flex gap-2 mb-3">
+                <a class="btn @Activo(PeriodoGanancia.Hoy) flex-fill" asp-action="Index" asp-route-periodo="Hoy">Hoy</a>
+                <a class="btn @Activo(PeriodoGanancia.Semana) flex-fill" asp-action="Index" asp-route-periodo="Semana">Esta semana</a>
+                <a class="btn @Activo(PeriodoGanancia.Mes) flex-fill" asp-action="Index" asp-route-periodo="Mes">Este mes</a>
+            </div>
+
+            <form method="get" asp-action="Index" class="row g-2 align-items-end">
+                <input type="hidden" name="periodo" value="Fechas" />
+                <div class="col-6 col-md-4">
+                    <label class="form-label" for="gDesde">Desde</label>
+                    <input type="date" class="form-control" id="gDesde" name="desde" value="@Model.Desde.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-6 col-md-4">
+                    <label class="form-label" for="gHasta">Hasta</label>
+                    <input type="date" class="form-control" id="gHasta" name="hasta" value="@Model.Hasta.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-12 col-md-4 d-grid">
+                    <button type="submit" class="btn @(Model.Periodo == PeriodoGanancia.Fechas ? "btn-primary" : "btn-outline-secondary")">Ver esas fechas</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Totales -->
+    <div class="fw-semibold mb-2">@Model.TextoPeriodo</div>
+    <div class="row g-2 g-md-3 mb-3">
+        <div class="col-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Total vendido</div>
+                    <div class="fs-3 fw-bold">@Formato.Pesos(Model.TotalVendido)</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Ganancia</div>
+                    <div class="fs-3 fw-bold @(Model.Ganancia < 0 ? "text-danger" : "text-success")">@Formato.Pesos(Model.Ganancia)</div>
+                    @if (Ganancias.AvisoSinCosto(Model.ItemsSinCosto) is string aviso)
+                    {
+                        <div class="small text-warning-emphasis">@aviso</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Por producto -->
+    <div class="card shadow-sm border-0 locales-card">
+        <div class="card-header bg-white d-flex align-items-center justify-content-between py-3 locales-card-header">
+            <div>
+                <div class="fw-semibold">Por producto</div>
+                <div class="text-muted small">De mayor a menor ganancia</div>
+            </div>
+            <span class="badge rounded-pill text-bg-light border locales-pill">@Model.Productos.Count</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table align-middle mb-0 locales-table tabla-tarjetas">
+                <thead>
+                    <tr class="small text-muted text-uppercase locales-thead">
+                        <th>Producto</th>
+                        <th class="text-end">Vendidos</th>
+                        <th class="text-end">Total vendido</th>
+                        <th class="text-end">Costo</th>
+                        <th class="text-end">Ganancia</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Productos.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">No hay ventas en este período.</td>
+                        </tr>
+                    }
+
+                    @foreach (var p in Model.Productos)
+                    {
+                        <tr class="locales-row">
+                            <td class="celda-titulo fw-semibold">@p.Nombre</td>
+                            <td class="text-end" data-label="Vendidos">@Formato.Cantidad(p.Cantidad)</td>
+                            <td class="text-end" data-label="Total vendido">@Formato.Pesos(p.Vendido)</td>
+                            <td class="text-end" data-label="Costo">@Formato.Pesos(p.Costo)</td>
+                            <td class="text-end" data-label="Ganancia">
+                                <div>
+                                    @if (p.Ganancia is decimal g)
+                                    {
+                                        <span class="fw-semibold @(g < 0 ? "text-danger" : "")">@Formato.Pesos(g)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Sin costo</span>
+                                    }
+                                    @if (p.Ganancia.HasValue && p.ItemsSinCosto > 0)
+                                    {
+                                        <div class="small text-warning-emphasis">@p.ItemsSinCosto @(p.ItemsSinCosto == 1 ? "venta" : "ventas") sin costo no se cuentan</div>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>

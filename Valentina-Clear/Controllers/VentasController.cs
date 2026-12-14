@@ -44,6 +44,11 @@ namespace Valentina_Clear.Controllers
             return PartialView("_VentasTable", table);
         }
 
+        /// <summary>Los números de arriba, para el período filtrado (se recargan junto con la tabla).</summary>
+        [HttpGet]
+        public async Task<IActionResult> Kpis([FromQuery] VentasFiltrosVM? filtros)
+            => PartialView("_VentasKpis", await _service.BuildKpisAsync(await LocalIdAsync(), filtros ?? new VentasFiltrosVM()));
+
         [HttpGet]
         public async Task<IActionResult> NuevaVentaModal()
             => PartialView("_NuevaVentaModal", await _service.BuildNuevaVentaAsync(await LocalIdAsync()));

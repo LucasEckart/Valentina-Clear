@@ -36,6 +36,13 @@ namespace Valentina_Clear.Models.Entidades
         [Range(0, 999999999)]
         public decimal? PrecioVenta { get; set; }
 
+        /// <summary>
+        /// F-04: cuánto le sale, cargado a mano. Null = "sin costo" (no se sabe), que no es lo mismo que $0.
+        /// </summary>
+        [Column(TypeName = "decimal(18,2)")]
+        [Range(0, 999999999)]
+        public decimal? Costo { get; set; }
+
         public bool Activo { get; set; } = true;
 
         public ICollection<VentaItem> VentaItems { get; set; } = new List<VentaItem>();

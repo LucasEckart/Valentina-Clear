@@ -112,6 +112,7 @@
         unidad.value = dato("tamanounidad");
         $("prodCodigoBarra").value = dato("codigobarra");
         $("prodPrecioVenta").value = dato("precioventa");
+        $("prodCosto").value = dato("costo");
 
         nombreAvisado = null;
         ocultarAviso();
@@ -256,4 +257,75 @@
         }
         form.submit();
     });
+})();
+
+
+// ==============================
+// Cambio rápido de precio y costo (F-08 / F-04)
+// ==============================
+(function () {
+    const modal = document.getElementById("modalPrecio");
+    if (!modal) return;
+
+    const $ = (id) => document.getElementById(id);
+    const precio = $("precioPrecioVenta");
+    const costo = $("precioCosto");
+    const diferencia = $("precioDiferencia");
+    const pesos = (n) => "$" + n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function mostrarDiferencia() {
+        const p = parseFloat(precio.value);
+        const c = parseFloat(costo.value);
+        if (!isFinite(p) || !isFinite(c)) {
+            diferencia.textContent = costo.value === "" ? "Sin costo: no se puede calcular cuánto deja." : "";
+            diferencia.className = "text-muted";
+            return;
+        }
+        const d = p - c;
+        diferencia.textContent = d < 0 ? `Se vende a pérdida: pierde ${pesos(-d)} por unidad.` : `Deja ${pesos(d)} por unidad.`;
+        diferencia.className = d < 0 ? "text-danger fw-semibold" : "text-success fw-semibold";
+    }
+
+    modal.addEventListener("show.bs.modal", (event) => {
+        const btn = event.relatedTarget;
+        if (!btn) return;
+        $("precioId").value = btn.getAttribute("data-id") || "";
+        $("precioProductoNombre").textContent = btn.getAttribute("data-nombre") || "";
+        precio.value = btn.getAttribute("data-precioventa") || "";
+        costo.value = btn.getAttribute("data-costo") || "";
+        mostrarDiferencia();
+    });
+
+    modal.addEventListener("shown.bs.modal", () => { precio.focus(); precio.select(); });
+    precio.addEventListener("input", mostrarDiferencia);
+    costo.addEventListener("input", mostrarDiferencia);
+})();
+
+// Formulario de producto: muestra en vivo cuánto deja (F-04).
+(function () {
+    const precio = document.getElementById("prodPrecioVenta");
+    const costo = document.getElementById("prodCosto");
+    const salida = document.getElementById("prodDiferencia");
+    const modal = document.getElementById("productoModal") || precio?.closest(".modal");
+    if (!precio || !costo || !salida) return;
+
+    const textoVacio = salida.textContent;
+    const pesos = (n) => "$" + n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function mostrar() {
+        const p = parseFloat(precio.value);
+        const c = parseFloat(costo.value);
+        if (!isFinite(p) || !isFinite(c)) {
+            salida.textContent = textoVacio;
+            salida.className = "form-text";
+            return;
+        }
+        const d = p - c;
+        salida.textContent = d < 0 ? `Se vende a pérdida: pierde ${pesos(-d)} por unidad.` : `Deja ${pesos(d)} por unidad.`;
+        salida.className = "form-text fw-semibold " + (d < 0 ? "text-danger" : "text-success");
+    }
+
+    precio.addEventListener("input", mostrar);
+    costo.addEventListener("input", mostrar);
+    modal?.addEventListener("shown.bs.modal", mostrar);
 })();

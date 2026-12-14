@@ -647,7 +647,9 @@ window.VentasModal = (function () {
                 return;
             }
 
-            await refreshVentasTableHtml(text);
+            // Anular o reactivar cambia los totales y la ganancia: se recargan tabla y números con los filtros actuales.
+            if (window.ventas) await window.ventas.refreshTable();
+            else await refreshVentasTableHtml(text);
         } catch (err) {
             alert("No se pudo conectar con el sistema. Probá de nuevo.");
         }
@@ -697,6 +699,15 @@ document.addEventListener("shown.bs.modal", function (ev) {
             return;
         }
         wrap.innerHTML = html;
+
+        // Los números de arriba siguen al período filtrado (sin fechas: hoy).
+        const kpis = document.getElementById("ventasKpisWrap");
+        if (kpis) {
+            qs.delete("page");
+            qs.delete("q");
+            const resKpis = await fetch(`/Ventas/Kpis?${qs.toString()}`, { headers: { "X-Requested-With": "XMLHttpRequest" } });
+            if (resKpis.ok) kpis.innerHTML = await resKpis.text();
+        }
     }
 
     async function openModal(url, modalId) {

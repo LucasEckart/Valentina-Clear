@@ -17,6 +17,12 @@
         <!-- Mantener tab -->
         <input type="hidden" name="tab" value="@tab" />
 
+        @* F-04: al filtrar, se mantiene "solo sin costo" (se quita con "Ver todos" o "Limpiar") *@
+        @if (Model.Filtros?.SinCosto == true && tab == "productos")
+        {
+            <input type="hidden" name="sinCosto" value="true" />
+        }
+
         <!-- Buscar (más chico) -->
         <div class="col-12 col-lg-4">
             <label class="form-label mb-1">Buscar</label>

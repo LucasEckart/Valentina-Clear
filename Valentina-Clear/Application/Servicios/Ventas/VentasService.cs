@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Valentina_Clear.Application.Servicios.Ganancia;
 using Valentina_Clear.Application.Servicios.Ventas;
 using Valentina_Clear.Infrastructure;
 using Valentina_Clear.Infrastructure.Data;
@@ -20,38 +21,58 @@ namespace Valentina_Clear.Application.Servicios.Ventas
 
         public async Task<VentasIndexVM> BuildIndexAsync(int localId, VentasFiltrosVM filtros, int page, int pageSize)
         {
-            var kpis = await BuildKpisHoyAsync(localId);
-
             return new VentasIndexVM
             {
                 Filtros = filtros,
                 Table = await BuildTableAsync(localId, filtros, page, pageSize),
-                Kpis = kpis
+                Kpis = await BuildKpisAsync(localId, filtros)
             };
         }
-        public async Task<VentasKPIVM> BuildKpisHoyAsync(int localId)
+
+        /// <summary>
+        /// KPIs del período filtrado (pendiente 15): sin fechas, el día de hoy. Solo cuentan las ventas confirmadas.
+        /// F-05: la ganancia es la de los productos vendidos con costo; los que no tenían costo se informan aparte.
+        /// </summary>
+        public async Task<VentasKPIVM> BuildKpisAsync(int localId, VentasFiltrosVM filtros)
         {
-            // "Hoy" según la hora argentina, convertido al rango UTC que guarda la base
-            var hoyLocal = Fechas.HoyLocal();
-            var hoyUtc = Fechas.InicioDiaUtc(hoyLocal);
-            var manianaUtc = Fechas.InicioDiaUtc(hoyLocal.AddDays(1));
+            DateTime? desde = filtros.Desde?.Date;
+            DateTime? hasta = filtros.Hasta?.Date;
+            if (desde == null && hasta == null) desde = hasta = Fechas.HoyLocal();
 
-            var query = _db.Ventas.AsNoTracking()
-                .Where(v => v.FechaHora >= hoyUtc && v.FechaHora < manianaUtc)
-                .Where(v => v.EstadoVenta == EstadoVenta.Confirmada);
+            DateTime? desdeUtc = desde.HasValue ? Fechas.InicioDiaUtc(desde.Value) : null;
+            DateTime? hastaUtc = hasta.HasValue ? Fechas.InicioDiaUtc(hasta.Value.AddDays(1)) : null;
 
-            query = query.Where(v => v.LocalId == localId);
+            var ventas = _db.Ventas.AsNoTracking()
+                .Where(v => v.LocalId == localId && v.EstadoVenta == EstadoVenta.Confirmada);
+            if (desdeUtc.HasValue) ventas = ventas.Where(v => v.FechaHora >= desdeUtc.Value);
+            if (hastaUtc.HasValue) ventas = ventas.Where(v => v.FechaHora < hastaUtc.Value);
 
-            var ventasDelDia = await query.CountAsync();
-            var totalDelDia = await query.SumAsync(v => (decimal?)v.Total) ?? 0m;
-            var ticketPromedio = ventasDelDia > 0 ? Math.Round(totalDelDia / ventasDelDia, 2) : 0m;
+            var cantidad = await ventas.CountAsync();
+            var total = await ventas.SumAsync(v => (decimal?)v.Total) ?? 0m;
+            var (ganancia, sinCosto) = await Ganancias.TotalAsync(Ganancias.ItemsConfirmados(_db, localId, desdeUtc, hastaUtc));
 
             return new VentasKPIVM
             {
-                VentasDelDia = ventasDelDia,
-                TotalDelDia = totalDelDia,
-                TicketPromedio = ticketPromedio
+                Periodo = TextoPeriodo(desde, hasta),
+                CantidadVentas = cantidad,
+                Total = total,
+                PromedioPorVenta = cantidad > 0 ? Math.Round(total / cantidad, 2) : 0m,
+                Ganancia = ganancia,
+                ItemsSinCosto = sinCosto
             };
+        }
+
+        private static string TextoPeriodo(DateTime? desde, DateTime? hasta)
+        {
+            var hoy = Fechas.HoyLocal();
+            string F(DateTime d) => d.ToString("dd/MM/yyyy");
+
+            if (desde.HasValue && hasta.HasValue)
+            {
+                if (desde == hasta) return desde == hoy ? "Hoy" : $"El {F(desde.Value)}";
+                return $"Del {F(desde.Value)} al {F(hasta.Value)}";
+            }
+            return desde.HasValue ? $"Desde el {F(desde.Value)}" : $"Hasta el {F(hasta!.Value)}";
         }
 
 
@@ -247,10 +268,18 @@ namespace Valentina_Clear.Application.Servicios.Ventas
                 if (!cliOk) throw new ReglaNegocioException("El cliente elegido no existe.");
             }
 
+            // El mismo producto en dos líneas con precios distintos: no se sabe cuál cobrar (F-08).
+            if (form.Items.GroupBy(i => i.ProductoId).Any(g => g.Select(i => i.PrecioUnitario).Distinct().Count() > 1))
+                throw new ReglaNegocioException("Un producto aparece dos veces con precios distintos. Dejalo en una sola línea.");
+
             // Todos los productos tienen que existir y estar activos.
+            // F-08: el servidor conoce el precio de cada producto; F-05: y su costo. Los dos se congelan en el ítem.
             var ids = form.Items.Select(i => i.ProductoId).Distinct().ToList();
-            var disponibles = await _db.Productos.CountAsync(x => ids.Contains(x.Id) && x.Activo);
-            if (disponibles != ids.Count)
+            var productos = await _db.Productos.AsNoTracking()
+                .Where(x => ids.Contains(x.Id) && x.Activo)
+                .Select(x => new { x.Id, x.PrecioVenta, x.Costo })
+                .ToDictionaryAsync(x => x.Id);
+            if (productos.Count != ids.Count)
                 throw new ReglaNegocioException("Uno de los productos ya no está disponible. Sacalo de la venta y buscalo de nuevo.");
 
             var localNombre = await _db.Locales.AsNoTracking()
@@ -297,18 +326,14 @@ namespace Valentina_Clear.Application.Servicios.Ventas
 
             decimal total = 0m;
 
-            // Consolidar por producto (si se repite: se suma la cantidad y se toma el último precio)
+            // Consolidar por producto (si se repite con el mismo precio, se suman las cantidades)
             var grouped = form.Items
                 .GroupBy(i => i.ProductoId)
-                .Select(g =>
+                .Select(g => new
                 {
-                    var last = g.Last();
-                    return new
-                    {
-                        ProductoId = g.Key,
-                        Cantidad = g.Sum(x => x.Cantidad),
-                        PrecioUnitario = last.PrecioUnitario
-                    };
+                    ProductoId = g.Key,
+                    Cantidad = g.Sum(x => x.Cantidad),
+                    PrecioUnitario = g.First().PrecioUnitario
                 })
                 .ToList();
 
@@ -322,7 +347,9 @@ namespace Valentina_Clear.Application.Servicios.Ventas
                     ProductoId = it.ProductoId,
                     Cantidad = it.Cantidad,
                     PrecioUnitario = it.PrecioUnitario,
-                    Subtotal = subtotal
+                    Subtotal = subtotal,
+                    PrecioProducto = productos[it.ProductoId].PrecioVenta,
+                    CostoUnitario = productos[it.ProductoId].Costo
                 });
             }
 
@@ -365,7 +392,9 @@ namespace Valentina_Clear.Application.Servicios.Ventas
                             (i.Producto.CodigoBarra != null ? " (" + i.Producto.CodigoBarra + ")" : ""),
                         Cantidad = i.Cantidad,
                         PrecioUnitario = i.PrecioUnitario,
-                        Subtotal = i.Subtotal
+                        Subtotal = i.Subtotal,
+                        PrecioProducto = i.PrecioProducto,
+                        CostoUnitario = i.CostoUnitario
                     }).ToList()
                 })
                 .FirstOrDefaultAsync();

@@ -15,33 +15,8 @@
     </button>
 </div>
 
-<div class="row g-3 mb-3">
-    <div class="col-md-4">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <div class="text-muted small">Ventas del día</div>
-                <div class="fs-3 fw-bold">@Model.Kpis.VentasDelDia</div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <div class="text-muted small">Total del día</div>
-                <div class="fs-3 fw-bold">@Valentina_Clear.Infrastructure.Formato.Pesos(Model.Kpis.TotalDelDia)</div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <div class="text-muted small">Ticket promedio</div>
-                <div class="fs-3 fw-bold">@Valentina_Clear.Infrastructure.Formato.Pesos(Model.Kpis.TicketPromedio)</div>
-            </div>
-        </div>
-    </div>
+<div id="ventasKpisWrap">
+    @await Html.PartialAsync("_VentasKpis", Model.Kpis)
 </div>
 
 <div class="card shadow-sm mb-3">

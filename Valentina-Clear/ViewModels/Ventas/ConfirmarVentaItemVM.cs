@@ -6,7 +6,7 @@ namespace Valentina_Clear.ViewModels.Ventas
         public decimal Cantidad { get; set; }
 
 
-        // Ojo: hoy el precio se toma tal cual llega del formulario (F-08 lo compara en el servidor).
+        // Lo cobrado. El servidor lo compara con el precio del producto y, si difiere, queda en el historial (F-08).
 
         public decimal PrecioUnitario { get; set; }
     }

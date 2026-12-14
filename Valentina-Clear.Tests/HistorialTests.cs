@@ -152,7 +152,7 @@ namespace Valentina_Clear.Tests
             int id;
             await using (var scope = _app.Scope())
                 id = await scope.ServiceProvider.GetRequiredService<IProductosService>().CrearAsync(
-                    new ProductoDatos("Suavizante Vivere 900 ml " + s, "Lavado " + s, "Vivere " + s, 900, "ml", null, 2500m));
+                    new ProductoDatos("Suavizante Vivere 900 ml " + s, "Lavado " + s, "Vivere " + s, 900, "ml", null, 2500m, null));
 
             await using var check = _app.Scope();
             var db = Db(check);
@@ -242,7 +242,7 @@ namespace Valentina_Clear.Tests
 
             await using (var scope = _app.Scope())
                 await scope.ServiceProvider.GetRequiredService<IProductosService>()
-                    .EditarAsync(id, new ProductoDatos(nombre, "Limpieza " + nombre, null, null, null, null, 500m));
+                    .EditarAsync(id, new ProductoDatos(nombre, "Limpieza " + nombre, null, null, null, null, 500m, null));
 
             Assert.Equal(antes, (await RegistrosAsync(TipoRegistro.Producto, id.ToString())).Count);
         }
@@ -462,7 +462,7 @@ namespace Valentina_Clear.Tests
         {
             await using var scope = _app.Scope();
             return await scope.ServiceProvider.GetRequiredService<IProductosService>().CrearAsync(
-                new ProductoDatos(nombre, "Limpieza " + nombre, null, null, null, null, precio));
+                new ProductoDatos(nombre, "Limpieza " + nombre, null, null, null, null, precio, null));
         }
 
         private async Task<Navegador> IngresarComoLocalAsync(string cuenta)

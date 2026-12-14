@@ -55,6 +55,13 @@
                 </a>
             </li>
 
+            @* F-05: ganancia por producto. Para las dos cuentas (D-05). *@
+            <li class="nav-item">
+                <a class="nav-link" asp-controller="Ganancia" asp-action="Index">
+                    <i class="bi bi-graph-up-arrow"></i> Ganancia
+                </a>
+            </li>
+
 
             @* F-01: solo la dueña administra usuarios. La pantalla de Locales queda oculta mientras haya un solo local (D-03). *@
             @if (User.IsInRole(Valentina_Clear.Infrastructure.Identity.Roles.Admin))

@@ -1,0 +1,51 @@
+@model Valentina_Clear.ViewModels.Ventas.VentasKPIVM
+@using Valentina_Clear.Infrastructure
+@using Valentina_Clear.Application.Servicios.Ganancia
+
+@* Números del período filtrado (sin fechas: hoy). Solo ventas confirmadas. *@
+<div class="d-flex align-items-baseline justify-content-between mb-2">
+    <div class="fw-semibold">@Model.Periodo</div>
+    <div class="text-muted small">Sin contar las anuladas</div>
+</div>
+
+<div class="row g-2 g-md-3 mb-3">
+    <div class="col-6 col-md-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Ventas</div>
+                <div class="fs-3 fw-bold">@Model.CantidadVentas</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Total vendido</div>
+                <div class="fs-3 fw-bold">@Formato.Pesos(Model.Total)</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Promedio por venta</div>
+                <div class="fs-3 fw-bold">@Formato.Pesos(Model.PromedioPorVenta)</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Ganancia</div>
+                <div class="fs-3 fw-bold @(Model.Ganancia < 0 ? "text-danger" : "text-success")">@Formato.Pesos(Model.Ganancia)</div>
+                @if (Ganancias.AvisoSinCosto(Model.ItemsSinCosto) is string aviso)
+                {
+                    <div class="small text-warning-emphasis">@aviso</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

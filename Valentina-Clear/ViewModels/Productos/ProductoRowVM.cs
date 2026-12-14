@@ -18,6 +18,12 @@ namespace Valentina_Clear.ViewModels.Productos
         public string? CodigoBarra { get; set; }
         public decimal? PrecioVenta { get; set; }
 
+        /// <summary>F-04: null = "sin costo".</summary>
+        public decimal? Costo { get; set; }
+
+        /// <summary>Precio − costo, por unidad. Null si falta alguno de los dos.</summary>
+        public decimal? Diferencia => PrecioVenta.HasValue && Costo.HasValue ? PrecioVenta - Costo : null;
+
         public bool Activo { get; set; }
 
         /// <summary>"900 ml", "1,5 L" o null si no tiene tamaño.</summary>

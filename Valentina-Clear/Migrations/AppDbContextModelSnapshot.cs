@@ -425,6 +425,9 @@ namespace Valentina_Clear.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)");
 
+                    b.Property<decimal?>("Costo")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int?>("MarcaId")
                         .HasColumnType("integer");
 
@@ -603,6 +606,12 @@ namespace Valentina_Clear.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<decimal>("Cantidad")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("CostoUnitario")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("PrecioProducto")
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("PrecioUnitario")

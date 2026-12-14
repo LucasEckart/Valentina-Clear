@@ -11,7 +11,7 @@
         // Para tab skus
         public int? MarcaId { get; set; }
 
-        // Reservado para v2 (si querés Activo/Todos)
-        // public bool? Activo { get; set; 
+        // F-04: solo los que no tienen costo cargado
+        public bool SinCosto { get; set; }
     }
 }

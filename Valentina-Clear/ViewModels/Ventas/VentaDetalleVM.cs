@@ -23,6 +23,10 @@ namespace Valentina_Clear.ViewModels.Ventas
         public string? Observacion { get; set; }
 
         public List<VentaDetalleItemVM> Items { get; set; } = new();
+
+        /// <summary>F-05: ganancia de los productos con costo.</summary>
+        public decimal Ganancia => Items.Sum(i => i.Ganancia ?? 0m);
+        public int ItemsSinCosto => Items.Count(i => i.Ganancia == null);
     }
 
 }

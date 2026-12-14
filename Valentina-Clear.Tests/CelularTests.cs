@@ -37,7 +37,7 @@ namespace Valentina_Clear.Tests
             int productoId;
             await using (var scope = _app.Scope())
                 productoId = await scope.ServiceProvider.GetRequiredService<IProductosService>().CrearAsync(
-                    new ProductoDatos("Detergente " + s, "Cocina " + s, "Marca " + s, 750, "ml", null, 1800m));
+                    new ProductoDatos("Detergente " + s, "Cocina " + s, "Marca " + s, 750, "ml", null, 1800m, null));
 
             var tokenClientes = await nav.TokenDeAsync("/Clientes/Index");
             var resCliente = await nav.Http.PostAsync("/Clientes/Create", new FormUrlEncodedContent(new Dictionary<string, string>
@@ -62,7 +62,8 @@ namespace Valentina_Clear.Tests
                 "/Productos/Index?tab=marcas",
                 "/Usuarios/Index",
                 "/Locales/Index",
-                "/Historial/Index"
+                "/Historial/Index",
+                "/Ganancia/Index"
             };
 
             var problemas = new List<string>();

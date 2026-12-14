@@ -5,6 +5,7 @@ namespace Valentina_Clear.Application.Servicios.Productos
     /// <summary>
     /// Datos del formulario de producto (F-10). Categoría y marca llegan por nombre:
     /// si no existen, se crean en el momento.
+    /// Costo (F-04): null = "sin costo". No tiene valor por defecto a propósito: editar sin pasarlo lo borraría.
     /// </summary>
     public record ProductoDatos(
         string? Nombre,
@@ -13,7 +14,8 @@ namespace Valentina_Clear.Application.Servicios.Productos
         decimal? TamanoCantidad,
         string? TamanoUnidad,
         string? CodigoBarra,
-        decimal? PrecioVenta);
+        decimal? PrecioVenta,
+        decimal? Costo);
 
     public interface IProductosService
     {
@@ -22,6 +24,9 @@ namespace Valentina_Clear.Application.Servicios.Productos
 
         Task<int> CrearAsync(ProductoDatos datos);
         Task EditarAsync(int id, ProductoDatos datos);
+
+        /// <summary>F-08 / F-04: cambio rápido de precio y costo desde la lista, sin el formulario completo.</summary>
+        Task CambiarPrecioAsync(int id, decimal? precioVenta, decimal? costo);
 
         /// <summary>Devuelve el estado nuevo (true = activo).</summary>
         Task<bool> AlternarActivoAsync(int id);

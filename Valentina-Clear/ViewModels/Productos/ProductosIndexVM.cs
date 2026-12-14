@@ -16,6 +16,9 @@ namespace Valentina_Clear.ViewModels.Productos
         public int TotalCategorias { get; set; }
         public int TotalMarcas { get; set; }
 
+        /// <summary>F-04: productos activos sin costo cargado.</summary>
+        public int TotalSinCosto { get; set; }
+
         // Filtros por categoría y marca
         public List<SelectListItem> CategoriasSelect { get; set; } = new();
         public List<SelectListItem> MarcasSelect { get; set; } = new();

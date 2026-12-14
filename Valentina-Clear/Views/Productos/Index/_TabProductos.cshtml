@@ -1,5 +1,6 @@
 @model Valentina_Clear.ViewModels.Productos.ProductosIndexVM
 @using System.Globalization
+@using Valentina_Clear.Infrastructure
 
 <div class="data-card">
     <div class="card-header d-flex justify-content-between align-items-center">
@@ -10,6 +11,22 @@
         <div class="text-muted small">@Model.ProductosPager.TotalItems productos</div>
     </div>
 
+    @* F-04: los productos sin costo se ven a simple vista y se pueden filtrar *@
+    @if (Model.Filtros.SinCosto)
+    {
+        <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 m-3 mb-0">
+            <span>Mostrando solo los productos <strong>sin costo</strong>.</span>
+            <a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-tab="productos">Ver todos</a>
+        </div>
+    }
+    else if (Model.TotalSinCosto > 0)
+    {
+        <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 m-3 mb-0">
+            <span><strong>@Model.TotalSinCosto</strong> @(Model.TotalSinCosto == 1 ? "producto no tiene" : "productos no tienen") costo cargado.</span>
+            <a class="btn btn-sm btn-warning" asp-action="Index" asp-route-tab="productos" asp-route-sinCosto="true">Ver cuáles</a>
+        </div>
+    }
+
     <div class="table-responsive">
         <table class="table data-table align-middle tabla-tarjetas">
             <thead>
@@ -18,7 +35,9 @@
                     <th>Marca</th>
                     <th>Tamaño</th>
                     <th>Código</th>
+                    <th>Costo</th>
                     <th>Precio</th>
+                    <th>Diferencia</th>
                     <th>Estado</th>
                     <th class="text-end">Acciones</th>
                 </tr>
@@ -27,7 +46,7 @@
                 @if (Model.Productos.Count == 0)
                 {
                     <tr>
-                        <td colspan="7" class="text-center text-muted py-4">No hay productos para mostrar.</td>
+                        <td colspan="9" class="text-center text-muted py-4">No hay productos para mostrar.</td>
                     </tr>
                 }
                 else
@@ -42,7 +61,18 @@
                             <td data-label="Marca">@(p.MarcaNombre ?? "-")</td>
                             <td data-label="Tamaño">@(p.Tamano ?? "-")</td>
                             <td class="text-muted" data-label="Código">@(!string.IsNullOrWhiteSpace(p.CodigoBarra) ? p.CodigoBarra : "-")</td>
-                            <td data-label="Precio">@Valentina_Clear.Infrastructure.Formato.Pesos(p.PrecioVenta)</td>
+                            <td data-label="Costo">
+                                @if (p.Costo.HasValue)
+                                {
+                                    @Formato.Pesos(p.Costo.Value)
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Sin costo</span>
+                                }
+                            </td>
+                            <td data-label="Precio">@Formato.Pesos(p.PrecioVenta)</td>
+                            <td data-label="Diferencia" class="@(p.Diferencia < 0 ? "text-danger fw-semibold" : "")">@Formato.Pesos(p.Diferencia)</td>
                             <td data-label="Estado">
                                 @if (p.Activo)
                                 {
@@ -54,6 +84,18 @@
                                 }
                             </td>
                             <td class="text-end celda-acciones">
+                                <button type="button"
+                                        class="btn btn-outline-primary btn-sm btn-action"
+                                        title="Cambiar precio"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#modalPrecio"
+                                        data-id="@p.Id"
+                                        data-nombre="@p.Nombre"
+                                        data-precioventa="@p.PrecioVenta?.ToString(CultureInfo.InvariantCulture)"
+                                        data-costo="@p.Costo?.ToString(CultureInfo.InvariantCulture)">
+                                    <i class="bi bi-currency-dollar"></i><span class="texto-celular">Precio</span>
+                                </button>
+
                                 <button type="button"
                                         class="btn btn-outline-secondary btn-sm btn-action"
                                         title="Editar"
@@ -67,7 +109,8 @@
                                         data-tamanocantidad="@p.TamanoCantidad?.ToString(CultureInfo.InvariantCulture)"
                                         data-tamanounidad="@p.TamanoUnidad"
                                         data-codigobarra="@p.CodigoBarra"
-                                        data-precioventa="@p.PrecioVenta?.ToString(CultureInfo.InvariantCulture)">
+                                        data-precioventa="@p.PrecioVenta?.ToString(CultureInfo.InvariantCulture)"
+                                        data-costo="@p.Costo?.ToString(CultureInfo.InvariantCulture)">
                                     <i class="bi bi-pencil"></i><span class="texto-celular">Editar</span>
                                 </button>
 
@@ -113,6 +156,7 @@
                        asp-route-q="@Model.Filtros.Q"
                        asp-route-categoriaId="@Model.Filtros.CategoriaId"
                        asp-route-marcaId="@Model.Filtros.MarcaId"
+                       asp-route-sinCosto="@(Model.Filtros.SinCosto ? "true" : null)"
                        asp-route-page="@(pg.Page - 1)">
                         <i class="bi bi-chevron-left"></i><span class="ms-1 texto-pc">Anterior</span>
                     </a>
@@ -132,6 +176,7 @@
                                        asp-route-q="@Model.Filtros.Q"
                                        asp-route-categoriaId="@Model.Filtros.CategoriaId"
                                        asp-route-marcaId="@Model.Filtros.MarcaId"
+                                       asp-route-sinCosto="@(Model.Filtros.SinCosto ? "true" : null)"
                                        asp-route-page="@i">@i</a>
                                 </li>
                             }
@@ -144,6 +189,7 @@
                        asp-route-q="@Model.Filtros.Q"
                        asp-route-categoriaId="@Model.Filtros.CategoriaId"
                        asp-route-marcaId="@Model.Filtros.MarcaId"
+                       asp-route-sinCosto="@(Model.Filtros.SinCosto ? "true" : null)"
                        asp-route-page="@(pg.Page + 1)">
                         <span class="me-1 texto-pc">Siguiente</span><i class="bi bi-chevron-right"></i>
                     </a>

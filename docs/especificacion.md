@@ -1,6 +1,6 @@
 # Valentina Clear — Especificación
 
-Versión: borrador 4 · 14/12/2026 (estado actualizado al cierre de la fase 2)
+Versión: borrador 5 · 14/12/2026 (estado actualizado al cierre de la fase 3)
 
 Convenciones:
 
@@ -34,12 +34,12 @@ Objetivos:
 | PostgreSQL 17 + EF Core 10 (Npgsql) | [EXISTE] | Migraciones aplicadas al arrancar. Fechas en UTC, mostradas en hora de Argentina (`Infrastructure/Fechas.cs`). |
 | ASP.NET Identity | [EXISTE] | Dos roles: **Admin** y **Usuario** (fase 0; el rol Moderador se eliminó). |
 | Docker Compose (`db` + `app`) | [EXISTE] | Para desarrollo en la PC, con healthcheck en los dos servicios (`/salud`). El deploy al VPS está fuera de alcance. |
-| Servicios de aplicación (`Application/Servicios`) | [EXISTE] · [CAMBIA] | Clientes, Locales, Usuarios, Ventas, Productos, Categorías y Marcas (fase 0); Historial, de solo lectura (fase 2). Toda escritura pasa por un servicio. Se suma Stock (fases 4 y 5). |
+| Servicios de aplicación (`Application/Servicios`) | [EXISTE] · [CAMBIA] | Clientes, Locales, Usuarios, Ventas, Productos, Categorías y Marcas (fase 0); Historial, de solo lectura (fase 2); Ganancia, de solo lectura (fase 3). Toda escritura pasa por un servicio. Se suma Stock (fases 4 y 5). |
 | Manejo de errores | [EXISTE] | Una única excepción de regla de negocio (`ReglaNegocioException`), que `ManejoErroresFilter` convierte en mensaje (fase 0). |
 | JavaScript (`wwwroot/js`) | [EXISTE] | Un archivo por pantalla (fase 0). |
 | Catálogo de productos | [EXISTE] | Un solo nivel de producto, con categoría y marca como listas (F-10, fase 0). |
 | Celular y formato | [EXISTE] | Todas las pantallas adaptadas al celular con `wwwroot/css/celular.css` (F-09, fase 1). Cultura `es-AR` fija (`Infrastructure/Formato.cs`). |
-| Proyecto de tests | [EXISTE] · [CAMBIA] | Tests de integración contra PostgreSQL real (`Valentina-Clear.Tests`). Se suman los de historial y stock en sus fases. |
+| Proyecto de tests | [EXISTE] · [CAMBIA] | Tests de integración contra PostgreSQL real (`Valentina-Clear.Tests`). Se suman los de cada fase (historial, costos y ganancia, stock). |
 | Historial (auditoría) | [EXISTE] | Tabla de solo inserción, protegida con un trigger. `AppDbContext` la escribe solo, en la misma transacción que el cambio; cada tipo de dato tiene su decisión en `Infrastructure/Historial/ReglasHistorial.cs` (fase 2). |
 | Stock por movimientos | [NUEVO] | El saldo es la suma de los movimientos; nunca un número que se edita a mano (fases 4 y 5). |
 
@@ -53,12 +53,12 @@ Estructura del código tras la fase 0:
 
 ## 3. Qué hace la aplicación hoy
 
-Estado al cierre de la fase 2 (14/12/2026).
+Estado al cierre de la fase 3 (14/12/2026).
 
 - **Ingreso al sistema** con usuario y contraseña. Dos perfiles: Admin (la dueña) y Usuario (la cuenta del local). Todos trabajan en el local único.
 - **Usuarios** (solo Admin): alta, edición, cambio de contraseña y activar/desactivar. Nunca se borran y nunca queda el sistema sin un Admin activo.
 - **Locales:** la pantalla existe, pero está oculta mientras haya un solo local.
-- **Productos:** un solo nivel; cada producto es lo que se vende ("Lavandina Ayudín 1 L"). Categoría obligatoria; marca, tamaño y código de barras opcionales; precio de venta. Se carga en un solo formulario, creando categoría o marca en el momento. Un nombre repetido se avisa. Productos, categorías y marcas no se borran: se desactivan.
+- **Productos:** un solo nivel; cada producto es lo que se vende ("Lavandina Ayudín 1 L"). Categoría obligatoria; marca, tamaño y código de barras opcionales; precio de venta y costo (vacío = "sin costo"). Se carga en un solo formulario, creando categoría o marca en el momento. Un nombre repetido se avisa. La lista muestra costo, precio y diferencia, avisa cuántos productos no tienen costo y permite cambiar precio y costo con el botón **Precio**. Productos, categorías y marcas no se borran: se desactivan.
 - **Clientes:** número automático, nombre, apellido, celular, email y notas.
 - **Ventas:**
   - Número correlativo por local y cliente opcional.
@@ -67,12 +67,13 @@ Estado al cierre de la fase 2 (14/12/2026).
   - Cantidades con decimales. El precio queda fijado en cada ítem.
   - Cada venta guarda el usuario que la hizo (la dueña también vende).
   - Anular y volver a confirmar una venta, sin borrarla.
-  - Listado con filtros, KPIs y detalle.
+  - Listado con filtros y detalle. Los números de arriba (ventas, total vendido, promedio por venta y ganancia) siguen al período filtrado; sin fechas, muestran hoy.
+  - Cada ítem guarda lo cobrado, lo que valía el producto y su costo al vender. Si se cobra distinto, queda en el historial.
 - **Historial** (solo Admin): todo lo que cambia datos queda registrado con fecha, cuenta, antes y después, y no se puede modificar ni borrar. Pantalla con filtros por fecha, cuenta, sobre qué y acción. Entrar y salir del sistema no se registra.
 - **Celular:** todas las pantallas funcionan a 360 px. Los montos se ven en formato argentino ("$1.499,50").
+- **Ganancia:** en el detalle de cada venta, en los números de Ventas y en la pantalla Ganancia (por producto, en un período). Lo vendido sin costo no suma y se avisa.
 - **Limitaciones actuales:**
-  - No hay costos, ganancia ni stock (fases 3 a 5).
-  - El precio de cada ítem se toma tal cual llega del formulario (se corrige en la fase 3, F-08).
+  - No hay stock (fases 4 y 5).
 
 ---
 
@@ -402,8 +403,8 @@ Con la dueña (surgen del catálogo del negocio, 14/12/2026):
 
 Con el usuario (pantalla de Ventas, 14/12/2026):
 
-14. ¿Se cambia "Ticket promedio" por "Promedio por venta" (u otro nombre sin jerga)?
-15. Los KPIs de Ventas (ventas, total y ticket promedio) hoy muestran siempre el día de hoy, aunque se filtre otro período. ¿Muestran siempre "hoy" o el período filtrado? Define también cómo se muestra el total de ganancia de F-05, que la especificación ubica "en el período filtrado".
+14. ~~¿Se cambia "Ticket promedio" por "Promedio por venta" (u otro nombre sin jerga)?~~ **Respondido (14/12/2026):** sí, "Promedio por venta" (D-59).
+15. ~~Los KPIs de Ventas, ¿muestran siempre "hoy" o el período filtrado?~~ **Respondido (14/12/2026):** siguen al período filtrado; sin fechas, muestran hoy. Ahí va también la ganancia total de F-05 (D-59).
 16. ~~¿Se fija la cultura `es-AR` ya, en lugar de esperar al deploy?~~ **Respondido (14/12/2026):** sí, se fijó en la fase 1. Los montos se ven como "$1.499,50" y los formularios se siguen leyendo con punto decimal (D-39).
 
 ---

@@ -10,7 +10,8 @@ namespace Valentina_Clear.Application.Servicios.Ventas
 
         Task<VentasTableVM> BuildTableAsync(int localId, VentasFiltrosVM filtros, int page, int pageSize);
 
-        Task<VentasKPIVM> BuildKpisHoyAsync(int localId);
+        /// <summary>KPIs del período filtrado (sin fechas: hoy).</summary>
+        Task<VentasKPIVM> BuildKpisAsync(int localId, VentasFiltrosVM filtros);
 
         // ====== MODAL NUEVA VENTA ======
         Task<NuevaVentaVM> BuildNuevaVentaAsync(int localId);

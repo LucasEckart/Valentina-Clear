@@ -46,14 +46,15 @@ Una fase no está cerrada hasta completar todos los pasos, en este orden:
 
 - Login con dos perfiles; todos los usuarios, la dueña incluida, trabajan en el local único. La dueña administra usuarios (alta, edición, activar/desactivar; nunca se borran ni puede quedar sin dueña activa).
 - Locales: la pantalla existe pero está oculta (sin entrada en el menú) mientras haya un solo local.
-- Catálogo (F-10): un solo nivel de **producto**, que es lo que se vende ("Suavizante Vivere 900 ml"; entidad `Producto`). Categoría obligatoria; marca y tamaño opcionales; código de barras opcional y único; precio de venta. Se carga en un solo formulario: la categoría y la marca se eligen de una lista o se escriben nuevas y se crean al guardar. Un nombre repetido se avisa, no se bloquea. En pantalla nunca se dice "producto base", "presentación" ni "SKU".
+- Catálogo (F-10): un solo nivel de **producto**, que es lo que se vende ("Suavizante Vivere 900 ml"; entidad `Producto`). Categoría obligatoria; marca y tamaño opcionales; código de barras opcional y único; precio de venta y **costo** (F-04; vacío = "sin costo", distinto de $0). Se carga en un solo formulario: la categoría y la marca se eligen de una lista o se escriben nuevas y se crean al guardar. Un nombre repetido se avisa, no se bloquea. En pantalla nunca se dice "producto base", "presentación" ni "SKU".
 - Clientes: número, nombre, apellido, celular, email y notas.
 - Ventas: número correlativo por local (atómico con `ON CONFLICT ... RETURNING`), cliente opcional, tipo (En local / Envío), un medio de pago (Efectivo, Transferencia, Débito, Crédito, QR), anulación (sin borrar), listado con filtros y KPIs. El precio se congela en cada `VentaItem`. Cada venta registra qué usuario la hizo (F-02).
 - Celular (F-09): todas las pantallas funcionan a 360 px sin zoom ni desplazamiento de costado. Los estilos del celular están en `wwwroot/css/celular.css`. **Toda pantalla nueva sigue su convención:** las tablas llevan `class="tabla-tarjetas"` y cada celda `data-label` (o `celda-titulo` / `celda-acciones`); las ventanas, `modal-fullscreen-sm-down`. `CelularTests` lo controla.
 - Formato argentino (es-AR fijo): los montos se muestran con `Infrastructure/Formato.cs` ("$1.499,50"). Los formularios se leen con punto decimal (`FormularioConPuntoDecimal`), porque los campos numéricos del navegador lo mandan así.
 - Historial (F-03, solo la dueña): todo cambio queda con fecha, cuenta, antes y después; las frases van en lenguaje del negocio ("Cambió el precio de … de $1.200,00 a $1.350,00"). Filtros por fecha, cuenta, "Sobre qué" y "Acción". Entrar y salir no se registra; lo que hace el sistema al arrancar figura como "Sistema".
-- **No tiene:** stock, costos, caja, reportes ni compras.
-- Ojo: en la venta, el `PrecioUnitario` llega del formulario y se usa tal cual.
+- Costos y precios (F-04, F-08): la lista de productos muestra costo, precio y diferencia, con aviso y filtro "sin costo"; el botón **Precio** cambia precio y costo sin abrir el formulario. Al vender, cada `VentaItem` congela lo cobrado (`PrecioUnitario`), lo que valía el producto (`PrecioProducto`) y su costo (`CostoUnitario`); si se cobra distinto, el historial lo registra ("Cobró distinto").
+- Ganancia (F-05): se calcula al consultar, nunca se guarda, en un solo lugar (`Application/Servicios/Ganancia/Ganancias.cs`): (precio cobrado − costo congelado) × cantidad. Lo vendido sin costo no suma y se avisa; las anuladas no suman. Se ve en el detalle de la venta, en los números de Ventas (siguen al período filtrado; sin fechas, "Hoy") y en la pantalla **Ganancia** (por producto, para las dos cuentas).
+- **No tiene:** stock, caja ni compras.
 
 ## Contexto de uso
 
@@ -119,6 +120,6 @@ La especificación completa, con las features F-01 a F-10, lo que queda fuera de
 
 El alcance, las reglas y el plan por fases ya están en `docs/especificacion.md`; el avance, en `docs/estado.md`.
 
-1. **Fases 0, 1 y 2 cerradas** (14/12/2026). Próxima: **fase 3 — Costos, precios y ganancia** (F-04, F-08, F-05), cuando el usuario lo pida. El costo nuevo tiene que sumarse a la regla de `Producto` en `ReglasHistorial`.
+1. **Fases 0 a 3 cerradas** (14/12/2026). Próxima: **fase 4 — Stock de envasados y reposición** (F-06, F-07), cuando el usuario lo pida. Los movimientos de stock necesitan su decisión en `ReglasHistorial`, y la venta, anulación y nueva confirmación tienen que mover stock en la misma transacción.
 2. Cerrar las preguntas pendientes de la dueña. Las fases 4 y 5 no pueden arrancar sin las respuestas sobre stock negativo (pendiente 8 de la especificación) y sueltos (5 y 6).
 3. Al final, los ajustes para producción (ver "Pendientes antes de producción") y el deploy al VPS.

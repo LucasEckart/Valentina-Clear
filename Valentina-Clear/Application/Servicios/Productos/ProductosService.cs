@@ -57,6 +57,16 @@ namespace Valentina_Clear.Application.Servicios.Productos
             await tx.CommitAsync();
         }
 
+        public async Task CambiarPrecioAsync(int id, decimal? precioVenta, decimal? costo)
+        {
+            var producto = await BuscarAsync(id);
+            ValidarPrecioYCosto(precioVenta, costo);
+
+            producto.PrecioVenta = precioVenta;
+            producto.Costo = costo;
+            await _db.SaveChangesAsync(); // el historial registra el antes y el después
+        }
+
         public async Task<bool> AlternarActivoAsync(int id)
         {
             var producto = await BuscarAsync(id);
@@ -107,13 +117,24 @@ namespace Valentina_Clear.Application.Servicios.Productos
             if (hayUnidad && !Unidades.Contains(d.TamanoUnidad))
                 throw new ReglaNegocioException("Elegí una unidad de la lista.");
 
-            if (d.PrecioVenta is < 0)
-                throw new ReglaNegocioException("El precio no puede ser negativo.");
+            ValidarPrecioYCosto(d.PrecioVenta, d.Costo);
 
             if (d.CodigoBarra is { Length: > 40 })
                 throw new ReglaNegocioException("El código de barras puede tener hasta 40 caracteres.");
 
             return d;
+        }
+
+        /// <summary>
+        /// El precio puede quedar vacío ("sin precio") pero nunca en cero ni negativo (F-08).
+        /// El costo puede quedar vacío ("sin costo") y nunca es negativo; $0 vale (F-04).
+        /// </summary>
+        private static void ValidarPrecioYCosto(decimal? precio, decimal? costo)
+        {
+            if (precio is <= 0)
+                throw new ReglaNegocioException("El precio tiene que ser mayor a cero. Si todavía no lo sabés, dejalo vacío.");
+            if (costo is < 0)
+                throw new ReglaNegocioException("El costo no puede ser negativo. Si no lo sabés, dejalo vacío.");
         }
 
         /// <summary>Límite duro de F-10: dos productos no pueden tener el mismo código de barras.</summary>
@@ -139,6 +160,7 @@ namespace Valentina_Clear.Application.Servicios.Productos
             producto.TamanoUnidad = d.TamanoUnidad;
             producto.CodigoBarra = d.CodigoBarra;
             producto.PrecioVenta = d.PrecioVenta;
+            producto.Costo = d.Costo;
         }
 
         // =========================================================
@@ -173,6 +195,7 @@ namespace Valentina_Clear.Application.Servicios.Productos
             vm.TotalProductosActivos = await _db.Productos.AsNoTracking().CountAsync(p => p.Activo);
             vm.TotalCategorias = await _db.Categorias.AsNoTracking().CountAsync();
             vm.TotalMarcas = await _db.Marcas.AsNoTracking().CountAsync();
+            vm.TotalSinCosto = await _db.Productos.AsNoTracking().CountAsync(p => p.Activo && p.Costo == null);
         }
 
         private async Task CargarListasAsync(ProductosIndexVM vm)
@@ -274,6 +297,10 @@ namespace Valentina_Clear.Application.Servicios.Productos
             if (vm.Filtros.MarcaId.HasValue)
                 query = query.Where(x => x.MarcaId == vm.Filtros.MarcaId.Value);
 
+            // Los que faltan cargar: activos y sin costo (el mismo número que muestra el aviso).
+            if (vm.Filtros.SinCosto)
+                query = query.Where(x => x.Activo && x.Costo == null);
+
             vm.ProductosPager = await PaginarAsync(query, page, pageSize);
 
             vm.Productos = await query
@@ -291,6 +318,7 @@ namespace Valentina_Clear.Application.Servicios.Productos
                     TamanoUnidad = x.TamanoUnidad,
                     CodigoBarra = x.CodigoBarra,
                     PrecioVenta = x.PrecioVenta,
+                    Costo = x.Costo,
                     Activo = x.Activo
                 })
                 .ToListAsync();
