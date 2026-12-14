@@ -80,7 +80,7 @@ Antes de auditar, leé los límites duros vigentes en la especificación, porque
   - Cambiar el precio del producto no altera ventas pasadas.
 - **F-09**
   - Ninguna función queda disponible solo en la PC.
-  - Ninguna pantalla obliga a desplazarse de costado en un celular. Desde el código solo se puede detectar el riesgo, por ejemplo tablas sin versión para pantallas chicas. La confirmación es manual: anotalo en "No verificado".
+  - Ninguna pantalla obliga a desplazarse de costado en un celular. Desde el código se controla la convención de `CLAUDE.md` ("Qué hace la app hoy", Celular): toda tabla con `class="tabla-tarjetas"` y cada celda con `data-label` (o `celda-titulo` / `celda-acciones`), y toda ventana con `modal-fullscreen-sm-down`. Una pantalla nueva que no la sigue es un hallazgo. La confirmación visual es manual: anotala en "No verificado".
 - **Reglas y decisiones de `CLAUDE.md`**
   - Nunca se borra nada de verdad.
   - Un solo medio de pago por venta.

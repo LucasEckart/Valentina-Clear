@@ -1,6 +1,6 @@
 # Valentina Clear — Especificación
 
-Versión: borrador 2 · 14/12/2026 (se suma F-10, catálogo simple)
+Versión: borrador 3 · 14/12/2026 (estado actualizado al cierre de la fase 1)
 
 Convenciones:
 
@@ -28,46 +28,50 @@ Objetivos:
 
 ## 2. Arquitectura y stack
 
-| Pieza                                                | Estado   | Detalle                                                                                                                                                    |
-| ---------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ASP.NET Core MVC, .NET 10, vistas Razor              | [EXISTE] | Se mantiene. Los diseños actuales se mantienen.                                                                                                           |
-| PostgreSQL 17 + EF Core 10 (Npgsql)                  | [EXISTE] | Migraciones aplicadas al arrancar. Fechas en UTC, mostradas en hora de Argentina (`Infrastructure/Fechas.cs`).                                           |
-| ASP.NET Identity                                     | [CAMBIA] | Roles actuales: Admin, Moderador, Usuario. Quedan solo **Admin** y **Usuario**.                                                                |
-| Docker Compose (`db` + `app`)                    | [EXISTE] | Para desarrollo en la PC. El deploy al VPS está fuera de alcance.                                                                                         |
-| Servicios de aplicación (`Application/Servicios`) | [CAMBIA] | Hoy los tienen Clientes, Locales y Ventas. Se suman Productos, Usuarios, Historial y Stock. Toda escritura pasa por un servicio.                           |
-| Manejo de errores                                    | [CAMBIA] | Hoy conviven `ServiceResult` (sin uso) y `InvalidOperationException`. Se usa una única excepción de regla de negocio y se elimina `ServiceResult`. |
-| JavaScript (`wwwroot/js/site.js`, 1455 líneas)    | [CAMBIA] | Se separa en un archivo por módulo.                                                                                                                       |
-| Catálogo de productos                                | [CAMBIA] | Hoy: Categoría → Producto base → Presentación (`ProductoSku`), con la marca como lista aparte. Pasa a un solo nivel de producto, con categoría y marca como listas (F-10). |
-| Proyecto de tests                                    | [NUEVO]  | Tests de integración contra PostgreSQL real para venta, anulación, stock e historial.                                                                    |
-| Historial (auditoría)                               | [NUEVO]  | Tabla de solo inserción. Se escribe en la misma transacción que el cambio.                                                                               |
-| Stock por movimientos                                | [NUEVO]  | El saldo es la suma de los movimientos; nunca un número que se edita a mano.                                                                              |
+| Pieza | Estado | Detalle |
+|---|---|---|
+| ASP.NET Core MVC, .NET 10, vistas Razor | [EXISTE] | Se mantiene, con la línea visual actual. |
+| PostgreSQL 17 + EF Core 10 (Npgsql) | [EXISTE] | Migraciones aplicadas al arrancar. Fechas en UTC, mostradas en hora de Argentina (`Infrastructure/Fechas.cs`). |
+| ASP.NET Identity | [EXISTE] | Dos roles: **Admin** y **Usuario** (fase 0; el rol Moderador se eliminó). |
+| Docker Compose (`db` + `app`) | [EXISTE] | Para desarrollo en la PC, con healthcheck en los dos servicios (`/salud`). El deploy al VPS está fuera de alcance. |
+| Servicios de aplicación (`Application/Servicios`) | [EXISTE] · [CAMBIA] | Clientes, Locales, Usuarios, Ventas, Productos, Categorías y Marcas (fase 0). Toda escritura pasa por un servicio. Se suman Historial (fase 2) y Stock (fases 4 y 5). |
+| Manejo de errores | [EXISTE] | Una única excepción de regla de negocio (`ReglaNegocioException`), que `ManejoErroresFilter` convierte en mensaje (fase 0). |
+| JavaScript (`wwwroot/js`) | [EXISTE] | Un archivo por pantalla (fase 0). |
+| Catálogo de productos | [EXISTE] | Un solo nivel de producto, con categoría y marca como listas (F-10, fase 0). |
+| Celular y formato | [EXISTE] | Todas las pantallas adaptadas al celular con `wwwroot/css/celular.css` (F-09, fase 1). Cultura `es-AR` fija (`Infrastructure/Formato.cs`). |
+| Proyecto de tests | [EXISTE] · [CAMBIA] | Tests de integración contra PostgreSQL real (`Valentina-Clear.Tests`). Se suman los de historial y stock en sus fases. |
+| Historial (auditoría) | [NUEVO] | Tabla de solo inserción. Se escribe en la misma transacción que el cambio (fase 2). |
+| Stock por movimientos | [NUEVO] | El saldo es la suma de los movimientos; nunca un número que se edita a mano (fases 4 y 5). |
 
 Estructura del código tras la fase 0:
 
 - **Controllers** finos: reciben el pedido, llaman a un servicio y devuelven la vista. No usan `AppDbContext` directamente.
 - **Servicios** con la lógica y las reglas de negocio. El namespace coincide con la carpeta (`Application.Servicios`).
-- **Usuarios**: su lógica sale de `LocalesService` y pasa a un servicio propio.
+- **Usuarios**: tienen un servicio propio (`UsuariosService`); antes su lógica estaba en `LocalesService`.
 
 ---
 
 ## 3. Qué hace la aplicación hoy
 
-- **Ingreso al sistema** con usuario y contraseña. Cada usuario pertenece a un local, salvo el Admin, que no tiene local.
-- **Locales:** alta, edición y activar/desactivar, solo para Admin. Al crear un local se crea su cuenta de usuario.
-- **Productos**, organizados en tres niveles: Categoría → Producto base → Presentación (en el código, `ProductoSku`). La marca es una lista aparte, que se combina en la presentación: producto base + marca + tamaño, por ejemplo "Lavandina Ayudín 1 L". Lo que se vende es la presentación, que tiene un código de barras opcional y un precio de venta. Todo se puede activar y desactivar. **[CAMBIA]** Desde la fase 0, el catálogo pasa a un solo nivel de producto (F-10). **[CAMBIA]** Antes se podía borrar lo que no estaba en uso; desde la fase 0 no se borra nada, solo se desactiva.
+Estado al cierre de la fase 1 (14/12/2026).
+
+- **Ingreso al sistema** con usuario y contraseña. Dos perfiles: Admin (la dueña) y Usuario (la cuenta del local). Todos trabajan en el local único.
+- **Usuarios** (solo Admin): alta, edición, cambio de contraseña y activar/desactivar. Nunca se borran y nunca queda el sistema sin un Admin activo.
+- **Locales:** la pantalla existe, pero está oculta mientras haya un solo local.
+- **Productos:** un solo nivel; cada producto es lo que se vende ("Lavandina Ayudín 1 L"). Categoría obligatoria; marca, tamaño y código de barras opcionales; precio de venta. Se carga en un solo formulario, creando categoría o marca en el momento. Un nombre repetido se avisa. Productos, categorías y marcas no se borran: se desactivan.
 - **Clientes:** número automático, nombre, apellido, celular, email y notas.
 - **Ventas:**
   - Número correlativo por local y cliente opcional.
   - Tipo de venta: En local o Envío.
   - Un medio de pago: Efectivo, Transferencia, Débito, Crédito o QR.
   - Cantidades con decimales. El precio queda fijado en cada ítem.
+  - Cada venta guarda el usuario que la hizo (la dueña también vende).
   - Anular y volver a confirmar una venta, sin borrarla.
   - Listado con filtros, KPIs y detalle.
+- **Celular:** todas las pantallas funcionan a 360 px. Los montos se ven en formato argentino ("$1.499,50").
 - **Limitaciones actuales:**
-  - El Admin no puede vender, porque no tiene local.
-  - No se registra quién hizo cada venta.
-  - No hay costos, stock ni historial.
-  - El precio de cada ítem se toma tal cual llega del formulario.
+  - No hay historial, costos, ganancia ni stock (fases 2 a 5).
+  - El precio de cada ítem se toma tal cual llega del formulario (se corrige en la fase 3, F-08).
 
 ---
 

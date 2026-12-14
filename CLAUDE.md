@@ -19,7 +19,7 @@ Una fase no está cerrada hasta completar todos los pasos, en este orden:
 3. [ ] Correr el revisor (subagente `revisor-spec`, en `.claude/agents/revisor-spec.md`) y resolver los hallazgos.
 4. [ ] Volver a correr el revisor: tiene que dar **LISTA PARA CERRAR**.
 5. [ ] Actualizar `docs/estado.md`: avance, fase actual, decisiones con su motivo y nota de sesión.
-6. [ ] Respaldo de la carpeta.
+6. [ ] Respaldo: commit en una rama por fase (`fase-N`) y push a GitHub. Desde Windows el push falla (la cuenta de GitHub de Windows no tiene permiso): se hace desde WSL con la cuenta LucasEckart.
 
 ## Stack
 
@@ -112,9 +112,8 @@ La especificación completa, con las features F-01 a F-10, lo que queda fuera de
 
 ## Próximos pasos
 
-1. Cerrar las preguntas pendientes.
-2. Definir el alcance de la primera versión: qué módulos nuevos entran (costos, stock por movimientos, historial/auditoría, usuario en la venta, adaptación a celular) y cuáles quedan para después.
-3. Reglas de negocio: precios, costos, stock, anulaciones, historial.
-4. Pantallas y flujos.
-5. Cambios al modelo de datos y migraciones.
-6. Ajustes para producción (ver "Pendientes antes de producción").
+El alcance, las reglas y el plan por fases ya están en `docs/especificacion.md`; el avance, en `docs/estado.md`.
+
+1. **Fases 0 y 1 cerradas** (14/12/2026). Próxima: **fase 2 — Historial** (F-03), cuando el usuario lo pida.
+2. Cerrar las preguntas pendientes de la dueña. Las fases 4 y 5 no pueden arrancar sin las respuestas sobre stock negativo (pendiente 8 de la especificación) y sueltos (5 y 6).
+3. Al final, los ajustes para producción (ver "Pendientes antes de producción") y el deploy al VPS.
