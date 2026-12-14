@@ -36,3 +36,6 @@ TestResults/
 
 # Local secrets / settings
 appsettings.*.local.json
+
+# Docker
+.env
