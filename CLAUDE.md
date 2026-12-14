@@ -36,7 +36,6 @@ Una fase no está cerrada hasta completar todos los pasos, en este orden:
 - `UseForwardedHeaders` con `KnownNetworks`/`KnownProxies` vaciados (la app corre detrás de un proxy HTTPS).
 - En `docker-compose.yml`: atar la app a `127.0.0.1:8080` (Docker se saltea UFW). La base ya está atada a `127.0.0.1`.
 - Contraseña del admin fija en `IdentitySeeder.cs` (`Admin123!`): pasarla a variable de entorno.
-- Fijar la cultura `es-AR` (en Linux, los montos salen con formato invariante). Puede adelantarse: ver el pendiente 16 de la especificación.
 - Build pesado en un VPS chico: agregar swap o compilar la imagen afuera.
 
 ## Qué hace la app hoy
@@ -46,6 +45,8 @@ Una fase no está cerrada hasta completar todos los pasos, en este orden:
 - Catálogo (F-10): un solo nivel de **producto**, que es lo que se vende ("Suavizante Vivere 900 ml"; entidad `Producto`). Categoría obligatoria; marca y tamaño opcionales; código de barras opcional y único; precio de venta. Se carga en un solo formulario: la categoría y la marca se eligen de una lista o se escriben nuevas y se crean al guardar. Un nombre repetido se avisa, no se bloquea. En pantalla nunca se dice "producto base", "presentación" ni "SKU".
 - Clientes: número, nombre, apellido, celular, email y notas.
 - Ventas: número correlativo por local (atómico con `ON CONFLICT ... RETURNING`), cliente opcional, tipo (En local / Envío), un medio de pago (Efectivo, Transferencia, Débito, Crédito, QR), anulación (sin borrar), listado con filtros y KPIs. El precio se congela en cada `VentaItem`. Cada venta registra qué usuario la hizo (F-02).
+- Celular (F-09): todas las pantallas funcionan a 360 px sin zoom ni desplazamiento de costado. Los estilos del celular están en `wwwroot/css/celular.css`. **Toda pantalla nueva sigue su convención:** las tablas llevan `class="tabla-tarjetas"` y cada celda `data-label` (o `celda-titulo` / `celda-acciones`); las ventanas, `modal-fullscreen-sm-down`. `CelularTests` lo controla.
+- Formato argentino (es-AR fijo): los montos se muestran con `Infrastructure/Formato.cs` ("$1.499,50"). Los formularios se leen con punto decimal (`FormularioConPuntoDecimal`), porque los campos numéricos del navegador lo mandan así.
 - **No tiene:** stock, costos, caja, historial de cambios, reportes ni compras.
 - Ojo: en la venta, el `PrecioUnitario` llega del formulario y se usa tal cual.
 

@@ -25,6 +25,7 @@ window.VentasModal = (function () {
         // -------------------------
         const body = document.getElementById("itemsBody");
         const totalEl = document.getElementById("ventaTotal");
+        const totalPieEl = document.getElementById("ventaTotalPie"); // total fijo abajo, en el celular
         const btnConfirmar = document.getElementById("btnConfirmar");
 
         const productoInput = document.getElementById("productoBuscar");
@@ -68,11 +69,15 @@ window.VentasModal = (function () {
         }
 
         function normalizeNumber(input) {
-            // permite "2500", "2.500", "2,500" (AR)
-            const raw = (input ?? "").toString().trim();
+            // Acepta el formato argentino y el del teclado del celular:
+            // "2500", "2.500" y "1.499,50" (punto de miles, coma decimal),
+            // y también "1499.50" o "1499.5" (punto decimal, como escriben algunos teclados numéricos).
+            const raw = (input ?? "").toString().trim().replace(/\s|\$/g, "");
             if (!raw) return NaN;
-            const normalized = raw.replace(/\./g, "").replace(",", ".");
-            return Number(normalized);
+            if (raw.includes(",")) return Number(raw.replace(/\./g, "").replace(",", "."));
+            // Sin coma: un único punto seguido de 1 o 2 cifras es decimal; si no, son puntos de miles.
+            if (/^\d+\.\d{1,2}$/.test(raw)) return Number(raw);
+            return Number(raw.replace(/\./g, ""));
         }
 
         function round2(n) {
@@ -89,6 +94,7 @@ window.VentasModal = (function () {
 
             total = round2(total);
             totalEl.innerText = money(total);
+            if (totalPieEl) totalPieEl.innerText = money(total);
 
             // Confirmar habilitado si hay items y todos tienen precio/cant válidos
             btnConfirmar.disabled =
@@ -123,18 +129,18 @@ window.VentasModal = (function () {
                 if (sinPrecio) tr.classList.add("table-warning");
 
                 tr.innerHTML = `
-          <td>${it.display}</td>
+          <td class="celda-titulo">${it.display}</td>
 
-          <td class="text-center">
+          <td class="text-center" data-label="Cantidad">
             <input type="number"
-                   class="form-control form-control-sm text-center"
+                   class="form-control form-control-sm text-center venta-item-cantidad"
                    style="max-width:90px; margin:auto"
                    min="1" step="1"
                    data-qty="${idx}"
                    value="${it.cantidad}">
           </td>
 
-          <td class="text-end">
+          <td class="text-end" data-label="Precio">
             <div class="d-flex justify-content-end align-items-center gap-2">
 
               ${
@@ -150,7 +156,7 @@ window.VentasModal = (function () {
                     }" data-price-text="${idx}">${money(it.precio)}</span>
 
               <input type="text"
-                     class="form-control form-control-sm text-end d-none"
+                     class="form-control form-control-sm text-end d-none venta-item-precio-input"
                      style="max-width:120px"
                      inputmode="decimal"
                      data-price-input="${idx}"
@@ -177,13 +183,13 @@ window.VentasModal = (function () {
             </div>
           </td>
 
-          <td class="text-end fw-semibold">${money(it.subtotal)}</td>
+          <td class="text-end fw-semibold" data-label="Subtotal">${money(it.subtotal)}</td>
 
-          <td class="text-end">
+          <td class="text-end celda-acciones">
             <button type="button"
                     class="btn btn-sm btn-outline-danger"
                     data-remove="${idx}"
-                    title="Quitar">🗑</button>
+                    title="Quitar">🗑<span class="texto-celular ms-1">Quitar</span></button>
           </td>
         `;
                 body.appendChild(tr);

@@ -10,7 +10,7 @@
     </div>
 
     <div class="table-responsive">
-        <table class="table data-table align-middle">
+        <table class="table data-table align-middle tabla-tarjetas">
             <thead>
                 <tr>
                     <th>Nombre</th>
@@ -31,7 +31,7 @@
                     foreach (var m in Model.Marcas)
                     {
                         <tr>
-                            <td class="fw-semibold">@m.Nombre</td>
+                            <td class="fw-semibold celda-titulo">@m.Nombre</td>
 @*                             <td>
                                 @if (!string.IsNullOrWhiteSpace(m.ColorHex))
                                 {
@@ -43,7 +43,7 @@
                                 }
                             </td>
  *@
-                            <td>
+                            <td data-label="Estado">
                                 @if (m.Activo)
                                 {
                                     <span class="badge badge-success">Activa</span>
@@ -53,7 +53,7 @@
                                     <span class="badge badge-danger">Inactiva</span>
                                 }
                             </td>
-                            <td class="text-end">
+                            <td class="text-end celda-acciones">
 
                                 <!-- Editar -->
                                 <button type="button"
@@ -63,7 +63,7 @@
                                         data-bs-target="#modalEditarMarca"
                                         data-id="@m.Id"
                                         data-nombre="@m.Nombre">
-                                    <i class="bi bi-pencil"></i>
+                                    <i class="bi bi-pencil"></i><span class="texto-celular">Editar</span>
                                 </button>
 
                                 <!-- Toggle -->
@@ -75,13 +75,13 @@
                                     @if (m.Activo)
                                     {
                                         <button type="submit" class="btn btn-outline-danger btn-sm btn-action" title="Desactivar">
-                                            <i class="bi bi-slash-circle"></i>
+                                            <i class="bi bi-slash-circle"></i><span class="texto-celular">Desactivar</span>
                                         </button>
                                     }
                                     else
                                     {
                                         <button type="submit" class="btn btn-outline-success btn-sm btn-action" title="Activar">
-                                            <i class="bi bi-check-circle"></i>
+                                            <i class="bi bi-check-circle"></i><span class="texto-celular">Activar</span>
                                         </button>
                                     }
                                 </form>
@@ -99,7 +99,7 @@
 
         @if (p.TotalItems > 0)
         {
-            <div class="d-flex justify-content-between align-items-center mt-3">
+            <div class="d-flex justify-content-between align-items-center mt-3 paginador">
                 <div class="text-muted small">
                     Mostrando @p.StartItem-@p.EndItem de @p.TotalItems
                 </div>
@@ -110,7 +110,7 @@
                        asp-route-tab="marcas"
                        asp-route-q="@Model.Filtros.Q"
                        asp-route-page="@(p.Page - 1)">
-                        Anterior
+                        <i class="bi bi-chevron-left"></i><span class="ms-1 texto-pc">Anterior</span>
                     </a>
 
                     <nav>
@@ -137,7 +137,7 @@
                        asp-route-tab="marcas"
                        asp-route-q="@Model.Filtros.Q"
                        asp-route-page="@(p.Page + 1)">
-                        Siguiente
+                        <span class="me-1 texto-pc">Siguiente</span><i class="bi bi-chevron-right"></i>
                     </a>
                 </div>
             </div>

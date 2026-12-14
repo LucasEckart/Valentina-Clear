@@ -19,11 +19,11 @@
         </a> *@
 
         <div class="d-flex align-items-center gap-2">
-            <i class="bi bi-person-circle fs-5 text-secondary"></i>
+            <i class="bi bi-person-circle fs-5 text-secondary" title="@User?.Identity?.Name"></i>
 
             @if (User?.Identity?.IsAuthenticated == true)
             {
-                <span class="text-secondary small">@User.Identity!.Name</span>
+                <span class="text-secondary small d-none d-sm-inline">@User.Identity!.Name</span>
             }
             else
             {

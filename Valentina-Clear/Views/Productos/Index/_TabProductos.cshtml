@@ -11,7 +11,7 @@
     </div>
 
     <div class="table-responsive">
-        <table class="table data-table align-middle">
+        <table class="table data-table align-middle tabla-tarjetas">
             <thead>
                 <tr>
                     <th>Producto</th>
@@ -35,15 +35,15 @@
                     foreach (var p in Model.Productos)
                     {
                         <tr>
-                            <td>
+                            <td class="celda-titulo">
                                 <div class="fw-semibold">@p.Nombre</div>
                                 <div class="text-muted small">@p.CategoriaNombre</div>
                             </td>
-                            <td>@(p.MarcaNombre ?? "-")</td>
-                            <td>@(p.Tamano ?? "-")</td>
-                            <td class="text-muted">@(!string.IsNullOrWhiteSpace(p.CodigoBarra) ? p.CodigoBarra : "-")</td>
-                            <td>@(p.PrecioVenta.HasValue ? p.PrecioVenta.Value.ToString("0.00") : "-")</td>
-                            <td>
+                            <td data-label="Marca">@(p.MarcaNombre ?? "-")</td>
+                            <td data-label="Tamaño">@(p.Tamano ?? "-")</td>
+                            <td class="text-muted" data-label="Código">@(!string.IsNullOrWhiteSpace(p.CodigoBarra) ? p.CodigoBarra : "-")</td>
+                            <td data-label="Precio">@Valentina_Clear.Infrastructure.Formato.Pesos(p.PrecioVenta)</td>
+                            <td data-label="Estado">
                                 @if (p.Activo)
                                 {
                                     <span class="badge badge-success">Activo</span>
@@ -53,7 +53,7 @@
                                     <span class="badge badge-danger">Inactivo</span>
                                 }
                             </td>
-                            <td class="text-end">
+                            <td class="text-end celda-acciones">
                                 <button type="button"
                                         class="btn btn-outline-secondary btn-sm btn-action"
                                         title="Editar"
@@ -68,7 +68,7 @@
                                         data-tamanounidad="@p.TamanoUnidad"
                                         data-codigobarra="@p.CodigoBarra"
                                         data-precioventa="@p.PrecioVenta?.ToString(CultureInfo.InvariantCulture)">
-                                    <i class="bi bi-pencil"></i>
+                                    <i class="bi bi-pencil"></i><span class="texto-celular">Editar</span>
                                 </button>
 
                                 <form asp-controller="Productos" asp-action="ToggleActivo" method="post" class="d-inline">
@@ -78,13 +78,13 @@
                                     @if (p.Activo)
                                     {
                                         <button type="submit" class="btn btn-outline-danger btn-sm btn-action" title="Desactivar">
-                                            <i class="bi bi-slash-circle"></i>
+                                            <i class="bi bi-slash-circle"></i><span class="texto-celular">Desactivar</span>
                                         </button>
                                     }
                                     else
                                     {
                                         <button type="submit" class="btn btn-outline-success btn-sm btn-action" title="Activar">
-                                            <i class="bi bi-check-circle"></i>
+                                            <i class="bi bi-check-circle"></i><span class="texto-celular">Activar</span>
                                         </button>
                                     }
                                 </form>
@@ -101,7 +101,7 @@
 
         @if (pg.TotalItems > 0)
         {
-            <div class="d-flex justify-content-between align-items-center mt-3">
+            <div class="d-flex justify-content-between align-items-center mt-3 paginador">
                 <div class="text-muted small">
                     Mostrando @pg.StartItem-@pg.EndItem de @pg.TotalItems
                 </div>
@@ -114,7 +114,7 @@
                        asp-route-categoriaId="@Model.Filtros.CategoriaId"
                        asp-route-marcaId="@Model.Filtros.MarcaId"
                        asp-route-page="@(pg.Page - 1)">
-                        Anterior
+                        <i class="bi bi-chevron-left"></i><span class="ms-1 texto-pc">Anterior</span>
                     </a>
 
                     <nav>
@@ -145,7 +145,7 @@
                        asp-route-categoriaId="@Model.Filtros.CategoriaId"
                        asp-route-marcaId="@Model.Filtros.MarcaId"
                        asp-route-page="@(pg.Page + 1)">
-                        Siguiente
+                        <span class="me-1 texto-pc">Siguiente</span><i class="bi bi-chevron-right"></i>
                     </a>
                 </div>
             </div>

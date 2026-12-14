@@ -8,9 +8,9 @@
 </form>
 
 
-<div class="d-flex align-items-center justify-content-between mb-3">
+<div class="d-flex align-items-center justify-content-between mb-3 encabezado-pantalla">
     <h2 class="mb-0"></h2>
-    <button class="btn btn-primary" id="btnNuevaVenta">
+    <button class="btn btn-primary accion-principal" id="btnNuevaVenta">
         + Nueva venta
     </button>
 </div>
@@ -29,7 +29,7 @@
         <div class="card shadow-sm">
             <div class="card-body">
                 <div class="text-muted small">Total del día</div>
-                <div class="fs-3 fw-bold">$@Model.Kpis.TotalDelDia</div>
+                <div class="fs-3 fw-bold">@Valentina_Clear.Infrastructure.Formato.Pesos(Model.Kpis.TotalDelDia)</div>
             </div>
         </div>
     </div>
@@ -38,7 +38,7 @@
         <div class="card shadow-sm">
             <div class="card-body">
                 <div class="text-muted small">Ticket promedio</div>
-                <div class="fs-3 fw-bold">$@Model.Kpis.TicketPromedio</div>
+                <div class="fs-3 fw-bold">@Valentina_Clear.Infrastructure.Formato.Pesos(Model.Kpis.TicketPromedio)</div>
             </div>
         </div>
     </div>
@@ -47,12 +47,12 @@
 <div class="card shadow-sm mb-3">
     <div class="card-body">
         <div class="row g-2 align-items-end">
-            <div class="col-md-2">
+            <div class="col-6 col-md-2">
                 <label class="form-label">Desde</label>
                 <input type="date" class="form-control" id="fDesde" value="@(Model.Filtros.Desde?.ToString("yyyy-MM-dd"))" />
             </div>
 
-            <div class="col-md-2">
+            <div class="col-6 col-md-2">
                 <label class="form-label">Hasta</label>
                 <input type="date" class="form-control" id="fHasta" value="@(Model.Filtros.Hasta?.ToString("yyyy-MM-dd"))" />
             </div>

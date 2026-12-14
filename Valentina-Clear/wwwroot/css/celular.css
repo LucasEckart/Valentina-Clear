@@ -1,0 +1,343 @@
+/* ============================================================
+   celular.css - Adaptación al celular (F-09, fase 1)
+   Se carga después de site.css. En la PC (768 px o más) no cambia nada,
+   salvo la letra base, que pasa a 16 px en todos los tamaños.
+
+   Convención para listados (toda tabla nueva tiene que seguirla):
+   - <table class="tabla-tarjetas">: en el celular, cada fila se ve como una tarjeta.
+   - <td data-label="Precio">: rótulo que se muestra a la izquierda del dato.
+   - <td class="celda-titulo">: va arriba de la tarjeta, sin rótulo (el nombre).
+   - <td class="celda-acciones">: va abajo, con botones grandes.
+   - <span class="texto-celular">Editar</span>: texto del botón que solo se ve en el celular.
+   ============================================================ */
+
+/* Letra de 16 px también en el celular: se lee mejor y el iPhone no hace zoom al tocar un campo. */
+html {
+    font-size: 16px;
+}
+
+.texto-celular,
+.venta-total-pie {
+    display: none;
+}
+
+@media (max-width: 767.98px) {
+
+    /* ---------- Base ---------- */
+
+    .contenido-pagina {
+        padding: 1rem 0.75rem !important;
+    }
+
+    .top-navbar {
+        padding: 0.75rem 1rem;
+    }
+
+    .page-title {
+        font-size: 1.25rem;
+    }
+
+    /* El botón del menú es la forma de cambiar de pantalla: 44 px como mínimo */
+    .sidebar-toggle {
+        min-width: 44px;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-left: -0.5rem;
+    }
+
+    /* Todo lo que se toca mide al menos 44 px */
+    .btn,
+    .form-control,
+    .form-select,
+    .input-group-text {
+        min-height: 44px;
+    }
+
+    a.btn,
+    button.btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .form-check-input {
+        width: 1.35em;
+        height: 1.35em;
+    }
+
+    /* ---------- Encabezado de cada pantalla ---------- */
+
+    .encabezado-pantalla {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .accion-principal {
+        width: 100%;
+    }
+
+    /* Productos: "+ Nuevo producto" arriba y a todo el ancho; categoría y marca debajo */
+    .productos-header-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .productos-actions-group {
+        display: flex;
+    }
+
+        .productos-actions-group .btn {
+            flex: 1 1 0;
+        }
+
+    .productos-stats {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
+        .productos-stats .stat-card {
+            padding: 12px 6px;
+        }
+
+        .productos-stats .stat-label {
+            font-size: 0.8rem;
+        }
+
+    /* Pestañas de Productos: las tres en una línea */
+    .productos-tabs .nav {
+        flex-wrap: nowrap;
+        gap: 6px !important;
+    }
+
+    .productos-tabs .nav-item {
+        flex: 1 1 0;
+    }
+
+    .productos-tabs .nav-link {
+        text-align: center;
+        padding: 10px 4px;
+    }
+
+        .productos-tabs .nav-link i {
+            display: none;
+        }
+
+    /* ---------- Paginación ---------- */
+
+    .paginador {
+        flex-direction: column;
+        align-items: center !important;
+        gap: 0.5rem;
+        padding: 0.75rem;
+    }
+
+    .pagination .page-link {
+        min-width: 44px;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .texto-pc {
+        display: none;
+    }
+
+    /* ---------- Ventanas: ocupan toda la pantalla (modal-fullscreen-sm-down) ---------- */
+
+    .modal-body {
+        padding: 1rem;
+    }
+
+    .modal-footer {
+        padding: 0.75rem 1rem;
+    }
+
+    /* Si el <form> envuelve encabezado, cuerpo y pie, también ocupa todo el alto:
+       así el cuerpo se desplaza y los botones quedan fijos abajo. */
+    .modal-fullscreen-sm-down .modal-content > form {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    .modal-fullscreen-sm-down .modal-footer .btn {
+        flex: 1 1 0;
+    }
+
+    /* ---------- Tablas que pasan a tarjetas ---------- */
+
+    .tabla-tarjetas > thead {
+        display: none;
+    }
+
+    .tabla-tarjetas,
+    .tabla-tarjetas > tbody,
+    .tabla-tarjetas > tfoot {
+        display: block;
+        width: 100%;
+    }
+
+    .tabla-tarjetas > tbody {
+        padding: 0.5rem;
+        background: #f8fafc;
+    }
+
+        .tabla-tarjetas > tbody > tr {
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 0.5rem 0.875rem;
+            margin-bottom: 0.5rem;
+        }
+
+            .tabla-tarjetas > tbody > tr:last-child {
+                margin-bottom: 0;
+            }
+
+            .tabla-tarjetas > tbody > tr.table-warning {
+                background: #fff3cd;
+            }
+
+            .tabla-tarjetas > tbody > tr > td,
+            .tabla-tarjetas > tfoot > tr > td {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 1rem;
+                width: auto !important;
+                min-width: 0 !important;
+                padding: 0.4rem 0 !important;
+                border: 0 !important;
+                background: transparent !important;
+                box-shadow: none !important;
+                text-align: right !important;
+                overflow-wrap: anywhere;
+            }
+
+                /* Rótulo del dato */
+                .tabla-tarjetas > tbody > tr > td[data-label]::before {
+                    content: attr(data-label);
+                    flex: 0 0 auto;
+                    color: #64748b;
+                    font-size: 0.875rem;
+                    font-weight: 500;
+                    text-align: left;
+                }
+
+                .tabla-tarjetas > tbody > tr > td:empty,
+                .tabla-tarjetas > tfoot > tr > td:empty {
+                    display: none;
+                }
+
+                /* Fila de "No hay ... para mostrar" */
+                .tabla-tarjetas > tbody > tr > td[colspan] {
+                    display: block;
+                    text-align: center !important;
+                }
+
+                /* Arriba de la tarjeta: el nombre, sin rótulo */
+                .tabla-tarjetas > tbody > tr > td.celda-titulo {
+                    order: -1;
+                    display: block;
+                    text-align: left !important;
+                    font-size: 1.05rem;
+                    padding-bottom: 0.5rem !important;
+                    margin-bottom: 0.25rem;
+                    border-bottom: 1px solid #f1f5f9 !important;
+                }
+
+                /* Abajo de la tarjeta: los botones, grandes y repartidos */
+                .tabla-tarjetas > tbody > tr > td.celda-acciones {
+                    order: 99;
+                    justify-content: stretch;
+                    gap: 0.5rem;
+                    padding-top: 0.6rem !important;
+                    margin-top: 0.25rem;
+                    border-top: 1px solid #f1f5f9 !important;
+                }
+
+    .celda-acciones > *,
+    .celda-acciones > div > *,
+    .celda-acciones form {
+        flex: 1 1 0;
+        display: flex !important; /* le gana a d-inline de los formularios */
+        gap: 0.5rem;
+        margin: 0 !important;
+    }
+
+    .celda-acciones > div {
+        width: 100%;
+    }
+
+    .celda-acciones .btn,
+    .celda-acciones .btn-accion,
+    .celda-acciones .btn-action {
+        flex: 1 1 0;
+        width: auto;
+        height: auto;
+        min-height: 44px;
+        border-radius: 10px !important;
+        padding: 0.4rem 0.75rem;
+        font-size: 1rem;
+        gap: 0.4rem;
+    }
+
+    .texto-celular {
+        display: inline;
+    }
+
+    /* Total de la tabla (venta) */
+    .tabla-tarjetas > tfoot > tr {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.75rem 0.875rem;
+        font-size: 1.1rem;
+    }
+
+        .tabla-tarjetas > tfoot > tr > td {
+            padding: 0 !important;
+        }
+
+    /* ---------- Nueva venta ---------- */
+
+    /* En el celular primero se busca y se cargan los productos; tipo, pago y cliente van después, cerca del cobro. */
+    #modalNuevaVenta .modal-body {
+        display: flex;
+        flex-direction: column;
+    }
+
+    #modalNuevaVenta .modal-body > * {
+        flex-shrink: 0; /* que la tabla de ítems no se achique: el cuerpo se desplaza */
+    }
+
+    #modalNuevaVenta .venta-config {
+        order: 1;
+        margin-top: 0.5rem;
+    }
+
+    #modalNuevaVenta .venta-nota {
+        order: 2;
+    }
+
+    .venta-item-cantidad {
+        max-width: 110px !important;
+        margin: 0 !important;
+    }
+
+    .venta-item-precio-input {
+        max-width: 140px !important;
+    }
+
+    .venta-total-pie {
+        display: block;
+        width: 100%;
+    }
+}

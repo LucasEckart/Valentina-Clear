@@ -22,7 +22,7 @@ namespace Valentina_Clear.ViewModels.Productos
 
         /// <summary>"900 ml", "1,5 L" o null si no tiene tamaño.</summary>
         public string? Tamano => TamanoCantidad.HasValue && TamanoUnidad != null
-            ? $"{TamanoCantidad.Value.ToString("0.####", new CultureInfo("es-AR"))} {TamanoUnidad}"
+            ? $"{TamanoCantidad.Value.ToString("0.####", Valentina_Clear.Infrastructure.Formato.Cultura)} {TamanoUnidad}"
             : null;
     }
 }

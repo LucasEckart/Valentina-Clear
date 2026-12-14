@@ -1,4 +1,6 @@
+using System.Globalization;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Valentina_Clear.Application.Servicios.Clientes;
@@ -13,7 +15,12 @@ using Valentina_Clear.Infrastructure.Web;
 var builder = WebApplication.CreateBuilder(args);
 
 // MVC + manejo único de errores (ReglaNegocioException → mensaje para la usuaria)
-builder.Services.AddControllersWithViews(opt => opt.Filters.Add<ManejoErroresFilter>());
+// Los formularios se leen con punto decimal (ver FormularioConPuntoDecimal), aunque la app muestre todo en es-AR.
+builder.Services.AddControllersWithViews(opt =>
+{
+    opt.Filters.Add<ManejoErroresFilter>();
+    opt.ValueProviderFactories.Insert(0, new FormularioConPuntoDecimal());
+});
 
 // Claves que firman las cookies de login: en Docker se guardan en un volumen
 // para que las sesiones sobrevivan a reinicios y recreaciones del contenedor.
@@ -78,6 +85,17 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Error");
     app.UseHsts();
 }
+
+// Cultura fija es-AR para fechas y números en pantalla, sin importar el idioma del navegador
+// ni del servidor (en Linux, sin esto los montos salen como "3000.00").
+var culturaAr = new CultureInfo("es-AR");
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(culturaAr),
+    SupportedCultures = new[] { culturaAr },
+    SupportedUICultures = new[] { culturaAr },
+    RequestCultureProviders = new List<IRequestCultureProvider>()
+});
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();

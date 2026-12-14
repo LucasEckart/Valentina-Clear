@@ -3,7 +3,7 @@
 <div class="card shadow-sm">
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table table-hover mb-0 align-middle">
+            <table class="table table-hover mb-0 align-middle tabla-tarjetas">
                 <thead class="table-light">
                     <tr class="text-uppercase small text-muted">
                         <th style="width:120px;">Código</th>
@@ -29,28 +29,28 @@
                         foreach (var c in Model.Items)
                         {
                             <tr>
-                                <td class="fw-semibold">@c.NumeroCliente</td>
+                                <td class="fw-semibold" data-label="Código">@c.NumeroCliente</td>
 
-                                <td>
+                                <td class="celda-titulo">
                                     <div class="fw-semibold">@c.Apellido, @c.Nombre</div>
                                     <div class="text-muted small">
                                         Alta: @Valentina_Clear.Infrastructure.Fechas.ALocal(c.FechaAlta).ToString("dd/MM/yyyy")
                                     </div>
                                 </td>
 
-                                <td>@(string.IsNullOrWhiteSpace(c.Celular) ? "-" : c.Celular)</td>
+                                <td data-label="Celular">@(string.IsNullOrWhiteSpace(c.Celular) ? "-" : c.Celular)</td>
 
-                                <td class="text-muted">
+                                <td class="text-muted" data-label="Email">
                                     @(string.IsNullOrWhiteSpace(c.Email) ? "-" : c.Email)
                                 </td>
 
-                                <td>
+                                <td data-label="Estado">
                                     <span class="badge rounded-pill @(c.Activo ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">
                                         @(c.Activo ? "Activo" : "Inactivo")
                                     </span>
                                 </td>
 
-                                <td class="text-end">
+                                <td class="text-end celda-acciones">
                                     <div class="acciones-circle">
                                         <button type="button"
                                                 class="btn-accion editar"
@@ -63,14 +63,14 @@
                                                 data-celular="@c.Celular"
                                                 data-numero="@c.NumeroCliente"
                                                 title="Editar">
-                                            <i class="bi bi-pencil"></i>
+                                            <i class="bi bi-pencil"></i><span class="texto-celular">Editar</span>
                                         </button>
 
                                         <button type="button"
                                                 class="btn-accion toggle btn-cli-toggle"
                                                 data-id="@c.Id"
                                                 title="@(c.Activo ? "Desactivar" : "Activar")">
-                                            <i class="bi bi-arrow-repeat"></i>
+                                            <i class="bi bi-arrow-repeat"></i><span class="texto-celular">@(c.Activo ? "Desactivar" : "Activar")</span>
                                         </button>
 
 
@@ -101,7 +101,7 @@
                         data-page="@(p.Page - 1)"
                         @(p.HasPrev ? null : "disabled")>
                     <i class="bi bi-chevron-left"></i>
-                    <span class="ms-1">Anterior</span>
+                    <span class="ms-1 texto-pc">Anterior</span>
                 </button>
 
                 <!-- Números -->
@@ -130,7 +130,7 @@
                         class="btn btn-sm btn-light clientes-page"
                         data-page="@(p.Page + 1)"
                         @(p.HasNext ? null : "disabled")>
-                    <span class="me-1">Siguiente</span>
+                    <span class="me-1 texto-pc">Siguiente</span>
                     <i class="bi bi-chevron-right"></i>
                 </button>
             </div>

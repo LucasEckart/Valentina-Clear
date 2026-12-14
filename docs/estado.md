@@ -8,7 +8,7 @@
 
 ## Fase actual
 
-**Fase 0 cerrada** (14/12/2026). Próxima: **fase 1 — Celular** (F-09). No se arranca hasta que el usuario lo pida.
+**Fase 1 cerrada** (14/12/2026). Próxima: **fase 2 — Historial** (F-03). No se arranca hasta que el usuario lo pida.
 
 Pendientes de la dueña que siguen abiertos y bloquean fases futuras: el 8 (stock negativo, fase 4) y los 5, 6, 11 y 12 (sueltos, fase 5). El 10 (categoría o marca desactivadas al vender) quedó como estaba: al vender solo cuenta si el producto está activo.
 
@@ -19,7 +19,7 @@ Pendientes de la dueña que siguen abiertos y bloquean fases futuras: el 8 (stoc
 | Fase | Features | Estado | Entregable mostrado | Cerrada |
 |---|---|---|---|---|
 | 0 — Puesta al día | F-01, F-02, F-10 (+ reorganización y tests) | Cerrada | Sí: recorrido manual completo (`docs/fase-0-recorrido.md`, A a E) | 14/12/2026 |
-| 1 — Celular | F-09 | Pendiente | — | — |
+| 1 — Celular | F-09 (+ cultura es-AR, pendiente 16) | Cerrada | Sí: recorrido manual a 360 px (`docs/fase-1-recorrido.md`, A a F) | 14/12/2026 |
 | 2 — Historial | F-03 | Pendiente | — | — |
 | 3 — Costos, precios y ganancia | F-04, F-08, F-05 | Pendiente | — | — |
 | 4 — Stock de envasados y reposición | F-06 (envasados), F-07 | Pendiente (para arrancar necesita el pendiente 8 de la dueña) | — | — |
@@ -82,6 +82,12 @@ _Vacío por ahora._
 | D-35 | En el formulario de producto, la categoría y la marca se eligen de una lista o se escriben. Si el nombre ya existe (aunque esté desactivada), se usa esa; si no, se crea al guardar. El formulario avisa cuál de los dos casos es. | F-10: crear categoría o marca sin salir del formulario, sin generar duplicados. | 14/12/2026 |
 | D-36 | Nombre de producto repetido: aviso en vivo y también al tocar Guardar; el botón pasa a "Guardar igual". | D-27: un nombre repetido se avisa, no se bloquea. | 14/12/2026 |
 | D-37 | Una venta con un producto inactivo (o inexistente) se rechaza en el servidor, no solo en el buscador. | F-10: un producto inactivo no aparece al vender. Sin el control, la venta podía fallar con un error técnico. | 14/12/2026 |
+| D-38 | En el celular, las tablas se ven como tarjetas con CSS sobre la misma tabla (`tabla-tarjetas`, `data-label`, `celda-titulo`, `celda-acciones`), no con un HTML aparte. Toda pantalla nueva sigue esa convención y `CelularTests` la controla. | Decisión del usuario: un solo lugar que mantener; una columna nueva aparece en los dos formatos. | 14/12/2026 |
+| D-39 | Cultura `es-AR` fija para toda la app (pendiente 16), sin importar el navegador ni el servidor. Los montos se muestran con `Formato.Pesos`. Los formularios se leen con punto decimal (`FormularioConPuntoDecimal`). | Decisión del usuario: sumarlo a la fase 1. Los campos numéricos del navegador mandan "1499.5"; con es-AR el punto se leería como de miles (14995). | 14/12/2026 |
+| D-40 | La fase 1 se prueba en el modo celular del navegador (360 px), no en un celular real. Además se mide con Chrome sin ventana que ninguna pantalla se desplace de costado. | Decisión del usuario: probar en un celular real requiere abrir la app a la red de la casa (WSL y firewall). | 14/12/2026 |
+| D-41 | Los estilos del celular van en `wwwroot/css/celular.css`, aparte de `site.css`. | `site.css` está en una codificación vieja (Windows-1252); así no se toca y lo del celular queda junto. | 14/12/2026 |
+| D-42 | En la nueva venta, en el celular, primero van el buscador y los productos; tipo, medio de pago y cliente van debajo. El total y "Confirmar venta" quedan fijos abajo. En la PC no cambia. | "Vender en pocos pasos: buscar → confirmar → cobrar". Arriba, esos tres campos ocupaban media pantalla antes del buscador. | 14/12/2026 |
+| D-43 | El precio que se cambia dentro de una venta acepta "1.499,50" y también "1499.50" (un solo punto con 1 o 2 cifras es decimal; si no, los puntos son de miles). | Riesgo que marcó el revisor: algunos teclados del celular escriben el punto decimal, y antes "1499.50" se leía como 149950. | 14/12/2026 |
 
 ---
 
@@ -129,6 +135,25 @@ _Vacío por ahora._
 
 - Al revisar el "ticket promedio" (total vendido ÷ cantidad de ventas confirmadas de hoy, en `VentasService.BuildKpisHoyAsync`) surgieron los pendientes 14 a 16 de la especificación: el nombre "Ticket promedio" es jerga, los KPIs no siguen el período filtrado (y eso afecta a F-05) y los montos salen sin formato `es-AR`.
 
+### 14/12/2026 — Fase 1 (cerrada)
+
+- F-09: todas las pantallas funcionan a 360 px.
+  - Listados como tarjetas con botones grandes y texto ("Editar", "Desactivar", "Ver", "Anular", "Quitar").
+  - Ventanas a pantalla completa con los botones fijos abajo.
+  - Letra de 16 px también en el celular (con menos, el iPhone hace zoom al tocar un campo).
+  - Controles de al menos 44 px, incluidos el botón ☰ y los números de página.
+  - Nueva venta reordenada en el celular (D-42).
+- Cultura es-AR fija (D-39): montos como "$1.499,50" y cantidades como "0,5".
+- Login: rótulo "Contraseña" y mensajes de campo obligatorio en castellano. Se quitó la carga de los validadores de jQuery, que nunca funcionó (faltaba jQuery) y daba un error de JS.
+- Tests: 30 (se sumó `CelularTests`: convención de tarjetas y ventanas en todas las pantallas, estilos del celular y formato argentino).
+- Revisor:
+  - Primera pasada: LISTA PARA CERRAR con 4 menores (pendiente 16 sin registrar en los documentos, ☰ y números de página de menos de 44 px, paginador de Locales fuera de la convención, documentación sin actualizar) y un riesgo sin verificar (precio con punto en la venta). Todo se corrigió.
+  - Segunda: LISTA PARA CERRAR, sin hallazgos.
+- Recorrido manual (`docs/fase-1-recorrido.md`): A a F, todo bien, en el modo celular del navegador. Medición con Chrome sin ventana: 16 vistas sin desplazamiento lateral.
+- Para tener en cuenta:
+  - En la PC, los botones "Filtrar" y "Limpiar" de Productos se parten en dos líneas. Ya pasaba antes y no se tocó.
+  - Falta probar en un celular real cambiar el precio dentro de una venta (D-43).
+
 ### 14/12/2026 — Fase 0 (cerrada)
 
 - Reorganización:
@@ -156,4 +181,4 @@ _Vacío por ahora._
 - Recorrido manual (`docs/fase-0-recorrido.md`): A a E, todo bien.
 - Para tener en cuenta:
   - WSL se apaga solo si no queda ninguna terminal de Ubuntu abierta, y apaga los contenedores con él. Para usar la app hay que dejar una terminal de Ubuntu abierta (o un proceso que lo mantenga vivo).
-  - Siguen sin resolverse los pendientes de producción de `CLAUDE.md` (cultura `es-AR`, contraseña del admin, puertos, forwarded headers).
+  - Siguen sin resolverse los pendientes de producción de `CLAUDE.md` (contraseña del admin, puertos, forwarded headers). La cultura `es-AR` se resolvió en la fase 1 (D-39).
