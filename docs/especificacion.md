@@ -1,6 +1,6 @@
 # Valentina Clear — Especificación
 
-Versión: borrador 5 · 14/12/2026 (estado actualizado al cierre de la fase 3)
+Versión: borrador 6 · 15/12/2026 (estado actualizado al cierre de la fase 4)
 
 Convenciones:
 
@@ -34,14 +34,14 @@ Objetivos:
 | PostgreSQL 17 + EF Core 10 (Npgsql) | [EXISTE] | Migraciones aplicadas al arrancar. Fechas en UTC, mostradas en hora de Argentina (`Infrastructure/Fechas.cs`). |
 | ASP.NET Identity | [EXISTE] | Dos roles: **Admin** y **Usuario** (fase 0; el rol Moderador se eliminó). |
 | Docker Compose (`db` + `app`) | [EXISTE] | Para desarrollo en la PC, con healthcheck en los dos servicios (`/salud`). El deploy al VPS está fuera de alcance. |
-| Servicios de aplicación (`Application/Servicios`) | [EXISTE] · [CAMBIA] | Clientes, Locales, Usuarios, Ventas, Productos, Categorías y Marcas (fase 0); Historial, de solo lectura (fase 2); Ganancia, de solo lectura (fase 3). Toda escritura pasa por un servicio. Se suma Stock (fases 4 y 5). |
+| Servicios de aplicación (`Application/Servicios`) | [EXISTE] · [CAMBIA] | Clientes, Locales, Usuarios, Ventas, Productos, Categorías y Marcas (fase 0); Historial, de solo lectura (fase 2); Ganancia, de solo lectura (fase 3); Stock (fase 4). Toda escritura pasa por un servicio. |
 | Manejo de errores | [EXISTE] | Una única excepción de regla de negocio (`ReglaNegocioException`), que `ManejoErroresFilter` convierte en mensaje (fase 0). |
 | JavaScript (`wwwroot/js`) | [EXISTE] | Un archivo por pantalla (fase 0). |
 | Catálogo de productos | [EXISTE] | Un solo nivel de producto, con categoría y marca como listas (F-10, fase 0). |
 | Celular y formato | [EXISTE] | Todas las pantallas adaptadas al celular con `wwwroot/css/celular.css` (F-09, fase 1). Cultura `es-AR` fija (`Infrastructure/Formato.cs`). |
 | Proyecto de tests | [EXISTE] · [CAMBIA] | Tests de integración contra PostgreSQL real (`Valentina-Clear.Tests`). Se suman los de cada fase (historial, costos y ganancia, stock). |
 | Historial (auditoría) | [EXISTE] | Tabla de solo inserción, protegida con un trigger. `AppDbContext` la escribe solo, en la misma transacción que el cambio; cada tipo de dato tiene su decisión en `Infrastructure/Historial/ReglasHistorial.cs` (fase 2). |
-| Stock por movimientos | [NUEVO] | El saldo es la suma de los movimientos; nunca un número que se edita a mano (fases 4 y 5). |
+| Stock por movimientos | [EXISTE] · [CAMBIA] | El saldo es la suma de los movimientos; nunca un número que se edita a mano. Los movimientos no se cambian ni se borran (trigger). Envasados en la fase 4; los sueltos se suman en la fase 5. |
 
 Estructura del código tras la fase 0:
 
@@ -53,7 +53,7 @@ Estructura del código tras la fase 0:
 
 ## 3. Qué hace la aplicación hoy
 
-Estado al cierre de la fase 3 (14/12/2026).
+Estado al cierre de la fase 4 (15/12/2026).
 
 - **Ingreso al sistema** con usuario y contraseña. Dos perfiles: Admin (la dueña) y Usuario (la cuenta del local). Todos trabajan en el local único.
 - **Usuarios** (solo Admin): alta, edición, cambio de contraseña y activar/desactivar. Nunca se borran y nunca queda el sistema sin un Admin activo.
@@ -71,9 +71,12 @@ Estado al cierre de la fase 3 (14/12/2026).
   - Cada ítem guarda lo cobrado, lo que valía el producto y su costo al vender. Si se cobra distinto, queda en el historial.
 - **Historial** (solo Admin): todo lo que cambia datos queda registrado con fecha, cuenta, antes y después, y no se puede modificar ni borrar. Pantalla con filtros por fecha, cuenta, sobre qué y acción. Entrar y salir del sistema no se registra.
 - **Celular:** todas las pantallas funcionan a 360 px. Los montos se ven en formato argentino ("$1.499,50").
-- **Ganancia:** en el detalle de cada venta, en los números de Ventas y en la pantalla Ganancia (por producto, en un período). Lo vendido sin costo no suma y se avisa.
+- **Ganancia:** en el detalle de cada venta, en los números de Ventas y en la pantalla Ganancia (por producto, en un período, ordenada por ganancia, por lo más vendido o por total vendido). Lo vendido sin costo no suma y se avisa.
+- **Stock:** cada producto tiene su stock, que es la suma de sus movimientos: ingreso de mercadería, conteo con motivo, venta, anulación y nueva confirmación. Un producto que nunca se contó dice "Sin contar". La lista de productos muestra el stock, y cada producto tiene su pantalla con los movimientos. Si una venta deja el stock en negativo, se avisa y se hace igual (provisorio, D-62).
+- **Para reponer:** cada producto puede tener un stock mínimo. La pantalla "Para reponer" muestra los que llegaron a su mínimo, lo más urgente primero; el menú y la pantalla de Ventas avisan cuántos hay.
+- **Sin recargar:** cambiar de página, filtrar o guardar actualiza solo lo que cambia, en la misma página y filtros.
 - **Limitaciones actuales:**
-  - No hay stock (fases 4 y 5).
+  - El stock no distingue sueltos de envasados (fase 5).
 
 ---
 
@@ -230,7 +233,8 @@ Estado al cierre de la fase 3 (14/12/2026).
 
 - El stock nunca se edita como un número suelto: todo cambio es un movimiento con fecha, cuenta y motivo.
 - Los movimientos no se borran ni se editan. Un error se corrige con otro movimiento.
-- Si una venta deja el stock en negativo, ¿se permite o se bloquea? **[A CONFIRMAR]**
+- Si una venta deja el stock en negativo, se permite: se avisa antes y después de confirmar, y queda en el historial. **Provisorio** (D-62), decidido por el usuario hasta que conteste la dueña (pendiente 8).
+- Un producto que nunca tuvo un ingreso ni un conteo queda **"Sin contar"**, no en 0 (D-63). No avisa negativo ni aparece para reponer.
 - Productos sueltos: si el stock se lleva en litros o en bidones, y si envasar descuenta litros del suelto. **[A CONFIRMAR]** (pendientes 5 y 6 de la dueña).
 
 **Cómo se ve que funciona.**
@@ -388,7 +392,7 @@ Con la dueña:
 5. Sueltos: ¿compra en bidones y vende por litro? ¿El stock se cuenta en litros o en bidones? (Respuesta parcial, por el catálogo: venden en tamaños fijos con precio propio por tamaño, en el envase del cliente o en un bidón que se vende aparte. Falta saber cómo compran.)
 6. ¿Envasa ella? ¿Pasar producto suelto a botellas tiene que descontar litros?
 7. "Contabilidad": ¿incluye gastos del local?
-8. Si una venta deja el stock en negativo, ¿se permite o se bloquea?
+8. Si una venta deja el stock en negativo, ¿se permite o se bloquea? **Respuesta provisoria del usuario (15/12/2026):** se permite, se avisa y queda en el historial (D-62). Falta confirmarlo con la dueña.
 9. ¿Cómo hacen los envíos? ¿Hace falta registrar algo más que el tipo de venta?
 
 Con el usuario:

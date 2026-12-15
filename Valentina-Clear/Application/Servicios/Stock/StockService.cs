@@ -262,8 +262,17 @@ namespace Valentina_Clear.Application.Servicios.Stock
             _ => tipo.ToString()
         };
 
-        public async Task<ParaReponerVM> BuildParaReponerAsync()
-            => new() { Productos = await ParaReponer().ToListAsync() };
+        public async Task<ParaReponerVM> BuildParaReponerAsync(int page = 1, int pageSize = 15)
+        {
+            var pager = new PagerVM { Page = page, PageSize = pageSize, TotalItems = await ParaReponer().CountAsync() };
+            pager.Clamp();
+
+            return new()
+            {
+                Pager = pager,
+                Productos = await ParaReponer().Skip((pager.Page - 1) * pageSize).Take(pageSize).ToListAsync()
+            };
+        }
 
         public Task<int> CantidadParaReponerAsync() => ParaReponer().CountAsync();
 
@@ -284,6 +293,7 @@ namespace Valentina_Clear.Application.Servicios.Stock
                 })
                 .Where(x => x.Stock <= x.StockMinimo)
                 .OrderBy(x => x.Stock - x.StockMinimo)
-                .ThenBy(x => x.Nombre);
+                .ThenBy(x => x.Nombre)
+                .ThenBy(x => x.ProductoId); // orden fijo, para que las páginas no se mezclen
     }
 }

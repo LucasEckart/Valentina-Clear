@@ -61,6 +61,7 @@
                                     <button type="button"
                                             class="btn btn-sm btn-estado @(v.EstadoVenta == EstadoVenta.Confirmada ? "estado-confirmada" : "estado-anulada")"
                                             data-toggle-estado="@v.Id"
+                                            data-anular="@(v.EstadoVenta == EstadoVenta.Confirmada ? "true" : "false")"
                                             title="@(v.EstadoVenta == EstadoVenta.Confirmada ? "Anular venta" : "Reactivar venta")">
 
                                         @if (v.EstadoVenta == EstadoVenta.Confirmada)

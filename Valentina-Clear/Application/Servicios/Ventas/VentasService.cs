@@ -425,9 +425,16 @@ namespace Valentina_Clear.Application.Servicios.Ventas
             return $"{first}{last}";
         }
 
-        public async Task<List<string>> ToggleEstadoAsync(int ventaId, int localId)
+        /// <summary>Espacio de los bloqueos de una venta al anularla o volver a confirmarla (7303, venta).</summary>
+        private const int BloqueoVenta = 7303;
+
+        public async Task<List<string>> ToggleEstadoAsync(int ventaId, int localId, bool? anular = null)
         {
             await using var tx = await _db.Database.BeginTransactionAsync();
+
+            // Dos toques seguidos en "Anular" llegan casi juntos: el segundo espera a que termine el primero
+            // y lee la venta ya anulada. Sin esto, los dos devolverían el stock. No escribe datos.
+            await _db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({BloqueoVenta}, {ventaId})");
 
             var venta = await _db.Ventas
                 .Include(v => v.Items)
@@ -437,12 +444,18 @@ namespace Valentina_Clear.Application.Servicios.Ventas
             if (venta == null)
                 throw new ReglaNegocioException("La venta no existe.");
 
-            var anular = venta.EstadoVenta == EstadoVenta.Confirmada;
-            venta.EstadoVenta = anular ? EstadoVenta.Anulada : EstadoVenta.Confirmada;
+            var estaConfirmada = venta.EstadoVenta == EstadoVenta.Confirmada;
+
+            // Ya está como se pidió (el segundo de dos toques): no se hace nada, ni stock ni historial.
+            if (anular.HasValue && anular.Value != estaConfirmada)
+                return new List<string>();
+
+            var anula = estaConfirmada;
+            venta.EstadoVenta = anula ? EstadoVenta.Anulada : EstadoVenta.Confirmada;
 
             // F-06: anular devuelve el stock; volver a confirmar lo descuenta otra vez. En la misma transacción.
             var negativos = await _stock.MoverPorVentaAsync(venta,
-                anular ? TipoMovimientoStock.Anulacion : TipoMovimientoStock.Reconfirmacion);
+                anula ? TipoMovimientoStock.Anulacion : TipoMovimientoStock.Reconfirmacion);
 
             await _db.SaveChangesAsync();
             await tx.CommitAsync();

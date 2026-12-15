@@ -88,9 +88,10 @@ namespace Valentina_Clear.Controllers
 
         /// <summary>Anular / volver a confirmar una venta (sin borrarla).</summary>
         [HttpPost, ValidateAntiForgeryToken]
-        public async Task<IActionResult> ToggleEstado(int id)
+        public async Task<IActionResult> ToggleEstado(int id, bool? anular)
         {
-            var negativos = await _service.ToggleEstadoAsync(id, await LocalIdAsync());
+            // La pantalla manda lo que muestra el botón (anular o volver a confirmar): un doble toque no alterna dos veces.
+            var negativos = await _service.ToggleEstadoAsync(id, await LocalIdAsync(), anular);
 
             // F-06: volver a confirmar descuenta otra vez; si algo queda negativo, se avisa (no se frena).
             if (negativos.Count > 0)

@@ -64,10 +64,8 @@
             <li class="nav-item">
                 <a class="nav-link" asp-controller="Stock" asp-action="ParaReponer">
                     <i class="bi bi-cart-plus"></i> Para reponer
-                    @if (paraReponer > 0)
-                    {
-                        <span class="badge rounded-pill bg-warning text-dark ms-1" id="menuParaReponer">@paraReponer</span>
-                    }
+                    @* Siempre está (oculto si no hay nada): site.js lo actualiza al guardar sin recargar. *@
+                    <span class="badge rounded-pill bg-warning text-dark ms-1 @(paraReponer > 0 ? "" : "d-none")" id="menuParaReponer">@paraReponer</span>
                 </a>
             </li>
 

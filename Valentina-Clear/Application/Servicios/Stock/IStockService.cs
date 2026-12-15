@@ -22,7 +22,7 @@ namespace Valentina_Clear.Application.Servicios.Stock
 
         Task<StockProductoVM> BuildProductoAsync(int productoId, int page, int pageSize);
 
-        Task<ParaReponerVM> BuildParaReponerAsync();
+        Task<ParaReponerVM> BuildParaReponerAsync(int page = 1, int pageSize = 15);
 
         /// <summary>Cuántos productos hay para reponer (menú y aviso en Ventas).</summary>
         Task<int> CantidadParaReponerAsync();

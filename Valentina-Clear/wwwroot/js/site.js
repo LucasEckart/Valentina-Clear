@@ -3,6 +3,7 @@
 //  - Util: sincronización de color (picker <-> hex <-> preview), expuesta como window.__vcColor
 // Cada pantalla tiene su propio archivo: productos.js, clientes.js, ventas.js, usuarios.js, locales.js, stock.js.
 // parcial.js actualiza solo una parte de la pantalla, sin recargarla (paginas, filtros y formularios).
+//  - "Para reponer": número del menú y aviso de Ventas, al día después de guardar sin recargar.
 
 // ==============================
 // Sidebar (mobile)
@@ -113,4 +114,39 @@
     window.__vcColor = { wireColorSync };
 })();
 
+// ==============================
+// "Para reponer" (F-07): número del menú y aviso de Ventas
+// ==============================
+// Están fuera de las zonas que se reemplazan, así que se piden aparte después de cada cambio:
+// parcial.js avisa con "parcial:actualizada"; ventas.js llama a window.actualizarParaReponer().
+(function () {
+    async function actualizarParaReponer() {
+        try {
+            const res = await fetch("/Stock/CantidadParaReponer", {
+                credentials: "same-origin",
+                headers: { "X-Requested-With": "XMLHttpRequest" }
+            });
+            if (!res.ok || res.redirected) return; // redirigido: se venció la sesión
+            const n = parseInt(await res.text(), 10);
+            if (Number.isNaN(n)) return;
 
+            const menu = document.getElementById("menuParaReponer");
+            if (menu) {
+                menu.textContent = n;
+                menu.classList.toggle("d-none", n === 0);
+            }
+
+            const aviso = document.getElementById("avisoParaReponer");
+            if (aviso) {
+                aviso.querySelector("[data-para-reponer-cantidad]").textContent = n;
+                aviso.querySelector("[data-para-reponer-palabra]").textContent = n === 1 ? "producto" : "productos";
+                aviso.classList.toggle("d-none", n === 0);
+            }
+        } catch {
+            // Sin conexión: queda el número anterior hasta la próxima vez.
+        }
+    }
+
+    window.actualizarParaReponer = actualizarParaReponer;
+    document.addEventListener("parcial:actualizada", actualizarParaReponer);
+})();

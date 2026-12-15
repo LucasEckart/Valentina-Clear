@@ -26,11 +26,16 @@ namespace Valentina_Clear.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> ParaReponer()
+        public async Task<IActionResult> ParaReponer(int page = 1)
         {
             ViewData["Title"] = "Para reponer";
-            return View(await _service.BuildParaReponerAsync());
+            return View(await _service.BuildParaReponerAsync(page, PageSize));
         }
+
+        /// <summary>F-07: cuántos hay para reponer, para el número del menú y el aviso de Ventas (site.js).</summary>
+        [HttpGet]
+        public async Task<IActionResult> CantidadParaReponer()
+            => Content((await _service.CantidadParaReponerAsync()).ToString());
 
         [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Ingresar(int id, decimal? cantidad, string? nota, string? returnUrl)

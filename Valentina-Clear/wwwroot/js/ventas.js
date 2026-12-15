@@ -673,10 +673,15 @@ window.VentasModal = (function () {
         const id = btn.dataset.toggleEstado;
         const token = getAntiForgeryToken();
 
+        // Mientras espera, el botón no se puede volver a tocar (un doble toque anularía dos veces).
+        if (btn.disabled) return;
+        btn.disabled = true;
+
         try {
-            // Enviamos el id como FORM (más compatible con MVC + antiforgery)
+            // Enviamos el id como FORM (más compatible con MVC + antiforgery), con lo que muestra el botón.
             const body = new URLSearchParams();
             body.append("id", id);
+            if (btn.dataset.anular) body.append("anular", btn.dataset.anular);
 
             const res = await fetch("/Ventas/ToggleEstado", {
                 method: "POST",
@@ -700,10 +705,14 @@ window.VentasModal = (function () {
             if (aviso) mostrarAviso(decodeURIComponent(aviso));
 
             // Anular o reactivar cambia los totales y la ganancia: se recargan tabla y números con los filtros actuales.
-            if (window.ventas) await window.ventas.refreshTable();
+            // Se queda en la misma página (anular algo de la página 3 no la manda a la 1).
+            if (window.ventas) await window.ventas.refreshTable(window.ventas.paginaActual());
             else await refreshVentasTableHtml(text);
         } catch (err) {
             alert("No se pudo conectar con el sistema. Probá de nuevo.");
+        } finally {
+            // Si la tabla se recargó, este botón ya no está; si hubo error, se vuelve a poder tocar.
+            btn.disabled = false;
         }
     });
 })();
@@ -733,7 +742,10 @@ document.addEventListener("shown.bs.modal", function (ev) {
         q: document.getElementById("fQ").value || null
     });
 
+    let paginaActual = 1;
+
     async function refreshTable(page = 1) {
+        paginaActual = page;
         const f = getFilters();
         const qs = new URLSearchParams({ page });
 
@@ -760,6 +772,9 @@ document.addEventListener("shown.bs.modal", function (ev) {
             const resKpis = await fetch(`/Ventas/Kpis?${qs.toString()}`, { headers: { "X-Requested-With": "XMLHttpRequest" } });
             if (resKpis.ok) kpis.innerHTML = await resKpis.text();
         }
+
+        // Vender, anular o volver a confirmar mueve el stock: "Para reponer" (menú y aviso) se pone al día.
+        if (window.actualizarParaReponer) window.actualizarParaReponer();
     }
 
     async function openModal(url, modalId) {
@@ -801,5 +816,5 @@ document.addEventListener("shown.bs.modal", function (ev) {
     document.getElementById("btnNuevaVenta").addEventListener("click", openNuevaVentaModal);
 
     // API de la pantalla, por si otro script necesita refrescar la tabla o abrir un modal.
-    window.ventas = { refreshTable, openNuevaVentaModal, openDetalle };
+    window.ventas = { refreshTable, openNuevaVentaModal, openDetalle, paginaActual: () => paginaActual };
 })();

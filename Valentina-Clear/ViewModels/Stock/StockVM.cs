@@ -13,7 +13,8 @@ namespace Valentina_Clear.ViewModels.Stock
         public decimal? Stock { get; set; }
         public decimal? StockMinimo { get; set; }
 
-        public bool ParaReponer => Stock.HasValue && StockMinimo.HasValue && Stock <= StockMinimo;
+        /// <summary>Igual que la lista "Para reponer": los inactivos nunca avisan (F-07).</summary>
+        public bool ParaReponer => Activo && Stock.HasValue && StockMinimo.HasValue && Stock <= StockMinimo;
 
         public List<MovimientoRowVM> Movimientos { get; set; } = new();
         public PagerVM Pager { get; set; } = new();
@@ -40,7 +41,9 @@ namespace Valentina_Clear.ViewModels.Stock
     /// <summary>F-07: lo que está en el mínimo o por debajo, lo más urgente primero.</summary>
     public class ParaReponerVM
     {
+        /// <summary>Los de la página actual.</summary>
         public List<ParaReponerRowVM> Productos { get; set; } = new();
+        public PagerVM Pager { get; set; } = new();
     }
 
     public class ParaReponerRowVM

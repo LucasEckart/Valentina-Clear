@@ -431,7 +431,8 @@ namespace Valentina_Clear.Tests
             var permitidas = new Dictionary<string, int>
             {
                 ["UsuariosService.cs"] = 1, // pg_advisory_xact_lock: bloqueo, no escribe datos
-                ["VentasService.cs"] = 1,   // contador de números de venta (LocalVentaCounters, excluido del historial)
+                ["VentasService.cs"] = 2,   // contador de números de venta (LocalVentaCounters, excluido del historial)
+                                            // y pg_advisory_xact_lock por venta al anular: bloqueo, no escribe datos
                 ["StockService.cs"] = 1     // pg_advisory_xact_lock por producto: bloqueo, no escribe datos
             };
 

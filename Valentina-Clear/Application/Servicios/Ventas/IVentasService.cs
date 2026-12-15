@@ -32,8 +32,10 @@ namespace Valentina_Clear.Application.Servicios.Ventas
         /// <summary>
         /// Anula (devuelve el stock) o vuelve a confirmar (lo descuenta otra vez). Devuelve los productos que
         /// quedaron con stock negativo al volver a confirmar (vacío si no hay o si se anuló).
+        /// Con <paramref name="anular"/>, si la venta ya está así no hace nada (un segundo toque no devuelve
+        /// el stock dos veces); sin él, alterna.
         /// </summary>
-        Task<List<string>> ToggleEstadoAsync(int ventaId, int localId);
+        Task<List<string>> ToggleEstadoAsync(int ventaId, int localId, bool? anular = null);
 
         Task<VentaDetalleVM?> GetDetalleAsync(int ventaId, int localId);
     }

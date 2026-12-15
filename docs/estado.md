@@ -8,9 +8,9 @@
 
 ## Fase actual
 
-**Fase 3 cerrada** (14/12/2026). Próxima: **fase 4 — Stock de envasados y reposición** (F-06 envasados, F-07). No se arranca hasta que el usuario lo pida, y necesita antes la respuesta de la dueña sobre el stock negativo (pendiente 8).
+**Fase 4 cerrada** (15/12/2026). Próxima: **fase 5 — Stock de sueltos** (F-06 sueltos). No se arranca hasta que el usuario lo pida, y necesita antes las respuestas de la dueña sobre sueltos (pendientes 5, 6, 11 y 12).
 
-Pendientes de la dueña que siguen abiertos y bloquean fases futuras: el 8 (stock negativo, fase 4) y los 5, 6, 11 y 12 (sueltos, fase 5). El 10 (categoría o marca desactivadas al vender) quedó como estaba: al vender solo cuenta si el producto está activo.
+El pendiente 8 (stock negativo) tiene una respuesta **provisoria** del usuario (D-62): se permite, se avisa y queda en el historial. Falta confirmarla con la dueña. El 10 (categoría o marca desactivadas al vender) quedó como estaba: al vender solo cuenta si el producto está activo.
 
 ---
 
@@ -22,7 +22,7 @@ Pendientes de la dueña que siguen abiertos y bloquean fases futuras: el 8 (stoc
 | 1 — Celular | F-09 (+ cultura es-AR, pendiente 16) | Cerrada | Sí: recorrido manual a 360 px (`docs/fase-1-recorrido.md`, A a F) | 14/12/2026 |
 | 2 — Historial | F-03 | Cerrada | Sí: recorrido manual (`docs/fase-2-recorrido.md`, A a C) | 14/12/2026 |
 | 3 — Costos, precios y ganancia | F-04, F-08, F-05 (+ pendientes 14 y 15) | Cerrada | Sí: recorrido manual (`docs/fase-3-recorrido.md`, A a F) | 14/12/2026 |
-| 4 — Stock de envasados y reposición | F-06 (envasados), F-07 | Pendiente (para arrancar necesita el pendiente 8 de la dueña) | — | — |
+| 4 — Stock de envasados y reposición | F-06 (envasados), F-07 (+ pantallas sin recargar) | Cerrada | Sí: recorrido manual (`docs/fase-4-recorrido.md`, A a F) | 15/12/2026 |
 | 5 — Stock de sueltos | F-06 (sueltos) | Pendiente (para arrancar necesita los pendientes 5 y 6 de la dueña) | — | — |
 
 Estados posibles: Pendiente · En curso · Entregable listo para mostrar · Cerrada.
@@ -91,7 +91,7 @@ _Vacío por ahora._
 | D-44 | El historial se captura solo, en `AppDbContext.SaveChangesAsync`: compara cómo estaba cada cosa y cómo queda. Los servicios no anotan nada a mano. | Límite duro de F-03: nunca un cambio sin registro. Si cada servicio anotara a mano, alcanzaría con olvidarse en un método. | 14/12/2026 |
 | D-45 | Los registros se escriben dentro de la transacción, justo antes de confirmarla (`HistorialInterceptor`); si no hay transacción, se abre una. Dentro de una transacción, los cambios a la misma cosa quedan en un solo registro. | El cambio y su registro se guardan juntos o no se guarda ninguno. Crear una cuenta y darle el perfil es una sola acción para la dueña. | 14/12/2026 |
 | D-46 | El historial no se modifica ni se borra: lo impide la app y, en la base, un trigger rechaza `UPDATE`, `DELETE` y `TRUNCATE`. | Límite duro de F-03 y pedido de la dueña (D-07). El trigger lo protege aunque un error de código lo intentara. | 14/12/2026 |
-| D-47 | Todo tipo de dato tiene una decisión de historial en `ReglasHistorial` (regla, caso especial o exclusión con motivo); sin decisión, no se puede guardar. Nada escribe con `ExecuteUpdate`, `ExecuteDelete` ni SQL directo, salvo el bloqueo de dueñas y el contador de ventas. Dos tests lo controlan. | Que costo y stock (fases 3 a 5) no queden afuera del historial por olvido. Hallazgo G-1 del revisor: el seeder actualizaba cuentas sin registro. | 14/12/2026 |
+| D-47 | Todo tipo de dato tiene una decisión de historial en `ReglasHistorial` (regla, caso especial o exclusión con motivo); sin decisión, no se puede guardar. Nada escribe con `ExecuteUpdate`, `ExecuteDelete` ni SQL directo, salvo el contador de ventas y tres bloqueos que no escriben datos (`pg_advisory_xact_lock`): el de dueñas, el de stock por producto y el de cada venta al anularla o volver a confirmarla (fase 4). Dos tests lo controlan. | Que costo y stock (fases 3 a 5) no queden afuera del historial por olvido. Hallazgo G-1 del revisor: el seeder actualizaba cuentas sin registro. | 14/12/2026 |
 | D-48 | Entrar y salir del sistema no se registra. | Decisión del usuario: no cambia datos y llenaría el historial. | 14/12/2026 |
 | D-49 | Cada cuenta aparece con su nombre de usuario tal cual; lo que se hace sin sesión (la carga inicial al arrancar) aparece como "Sistema". | Decisión del usuario. | 14/12/2026 |
 | D-50 | Cada registro copia los nombres ("Lavandina Ayudín 1 L", la categoría, la cuenta) y guarda los valores ya en texto del negocio ("$1.350,00"). La contraseña nunca se guarda: solo que cambió. | F-03: el registro conserva sus datos aunque después cambie o se desactive lo que nombra. | 14/12/2026 |
@@ -106,10 +106,29 @@ _Vacío por ahora._
 | D-59 | Los números de arriba de Ventas siguen al período filtrado; sin fechas, muestran **Hoy**, y el título dice el período. Son cuatro: Ventas, Total vendido, **Promedio por venta** (antes "Ticket promedio") y Ganancia. Se recalculan al filtrar, anular o volver a confirmar, sin recargar la página. | Responde los pendientes 14 y 15 (decisión del usuario, con la recomendación). F-05 ubica la ganancia "en el período filtrado". | 14/12/2026 |
 | D-60 | Pantalla **Ganancia** en el menú, para las dos cuentas: por producto, de mayor a menor, con Hoy, Esta semana (desde el lunes), **Este mes** (la de entrada) o fechas elegidas. Una fecha que falta se completa y un rango al revés se da vuelta, sin error. | F-05. Los dos perfiles hacen las mismas tareas (D-05). Es una consulta: no tiene sentido frenar a la dueña con un error. | 14/12/2026 |
 | D-61 | Los montos negativos se escriben "-$150,00". | Así se escribe en Argentina; antes salía "$-150,00". | 14/12/2026 |
+| D-62 | **Provisoria.** Si una venta (o volver a confirmarla) deja el stock en negativo, se permite: antes de confirmar la línea avisa "Hay 7: el stock va a quedar en -1", después aparece un aviso amarillo y la venta lleva "Quedó en negativo" en el historial. | Pendiente 8: decisión provisoria del usuario hasta que conteste la dueña. Frenar la venta en el mostrador por un stock que puede estar mal contado es peor que corregirlo después con un conteo. | 15/12/2026 |
+| D-63 | Un producto sin ningún ingreso ni conteo está **"Sin contar"**: no muestra 0, no avisa stock negativo al venderlo y no aparece en "Para reponer" aunque tenga mínimo. Pasa a tener número con el primer ingreso o conteo. | Igual que "sin costo" (F-04): no saber cuánto hay no es lo mismo que no tener nada. Al arrancar, ningún producto está contado, y la lista de reposición se llenaría de falsos avisos. | 15/12/2026 |
+| D-64 | La tabla "Por producto" de **Ganancia** se puede ordenar de tres formas: **mayor ganancia** (la de entrada, como pide F-05), **más vendidos** (cantidad) y **total vendido** (plata cobrada). | Pedido del usuario (15/12/2026). Amplía F-05 sin cambiar su orden por defecto. | 15/12/2026 |
+| D-65 | Los movimientos de stock de una venta (venta, anulación, nueva confirmación) no tienen registro propio en el historial: van dentro del registro de la venta. Los ingresos y los conteos sí tienen el suyo ("Ingresó 10 de …", "Ajustó el stock de … de 7 a 5"), en "Sobre qué: Stock". | F-06 pide que todos los movimientos queden en el historial: quedan, pero un registro aparte por cada producto vendido repetiría la venta y taparía lo importante. Es una exclusión con motivo en `ReglasHistorial`. | 15/12/2026 |
+| D-66 | Las pantallas no se recargan enteras: cambiar de página, de pestaña, filtrar o guardar actualiza solo la tabla, los números y los mensajes (`parcial.js` o el script de la pantalla), volviendo a la misma página y filtros. Un error al guardar deja la ventana abierta con lo escrito. Todas las tablas paginan con `_Paginador`. | Pedido del usuario (15/12/2026). En el celular, recargar la pantalla entera es lento y hace perder el lugar. | 15/12/2026 |
 
 ---
 
 ## Notas de sesión
+
+### 15/12/2026 — Fase 4 (cerrada)
+
+- F-06 (envasados): stock por movimientos (`MovimientoStock`, migración `StockMovimientos`, con trigger que impide cambiarlos o borrarlos). Ingreso de mercadería, conteo con motivo obligatorio, venta, anulación y nueva confirmación, estas tres en la misma transacción que la venta. Pantalla de stock de cada producto con sus movimientos, y columna **Stock** en Productos. "Sin contar" (D-63) y stock negativo provisorio (D-62).
+- F-07: stock mínimo opcional (en el historial), pantalla **Para reponer** (lo más urgente primero, paginada) con su número en el menú y el aviso en Ventas, que se actualizan sin recargar.
+- Pantallas sin recargar (D-66), `_Paginador` único y órdenes de Ganancia (D-64), pedidos del usuario en la sesión.
+- Tests: 77 (se sumó `StockTests` y las pantallas de stock a `CelularTests`).
+- Revisor:
+  - Primera pasada: NO SE PUEDE CERRAR, con 1 grave y 5 menores. G-1: dos toques seguidos en "Anular" devolvían el stock dos veces. Se corrigió con un bloqueo por venta y mandando lo que muestra el botón (si la venta ya está así, no hace nada); el test lo prueba con dos anulaciones juntas y falla sin el bloqueo. Menores: "Para reponer" sin `_Paginador`, número del menú y aviso de Ventas que no se actualizaban sin recargar, un producto inactivo que decía "Para reponer" en su pantalla, órdenes de Ganancia sin registrar (D-64) y documentación. Todo corregido.
+  - Segunda: LISTA PARA CERRAR, con 1 menor (anular una venta volvía a la página 1 del listado; ya pasaba en la fase 3). Corregido.
+- Recorrido manual (`docs/fase-4-recorrido.md`): A a F, todo ok.
+- Para tener en cuenta:
+  - D-62 es provisoria: confirmar con la dueña (pendiente 8).
+  - El código no distingue sueltos de envasados: si se carga stock de sueltos antes de la fase 5, quizás haya que rehacerlo.
 
 ### 14/12/2026 — Fase 3 (cerrada)
 

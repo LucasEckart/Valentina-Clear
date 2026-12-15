@@ -19,7 +19,7 @@
     <div class="card shadow-sm border-0 locales-card">
         <div class="card-header bg-white d-flex align-items-center justify-content-between py-3 locales-card-header">
             <div class="fw-semibold">Para reponer</div>
-            <span class="badge rounded-pill text-bg-light border locales-pill">@Model.Productos.Count</span>
+            <span class="badge rounded-pill text-bg-light border locales-pill">@Model.Pager.TotalItems</span>
         </div>
 
         <div class="table-responsive">
@@ -64,6 +64,12 @@
                 </tbody>
             </table>
         </div>
+
+        <partial name="_Paginador" model="@(new Valentina_Clear.ViewModels.PaginadorVM {
+            Pager = Model.Pager,
+            Url = n => Url.Action("ParaReponer", new { page = n })!,
+            Etiqueta = "Páginas de productos para reponer",
+            Clase = "p-3" })" />
     </div>
 </div>
 

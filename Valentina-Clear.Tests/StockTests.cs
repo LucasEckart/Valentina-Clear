@@ -61,6 +61,20 @@ namespace Valentina_Clear.Tests
                 m => { Assert.Equal("Ingreso de mercadería", m.Que); Assert.Equal("compra", m.Motivo); Assert.Equal(10m, m.Quedo); });
         }
 
+        [Fact]
+        public async Task Dos_toques_juntos_en_Anular_devuelven_el_stock_una_sola_vez()
+        {
+            var id = await CrearProductoAsync("Balde " + Sufijo());
+            await Stock(s => s.IngresarAsync(id, 10m, null));
+            var venta = await VenderAsync(id, 3m);
+
+            // Los dos pedidos dicen "anular" (lo que mostraba el botón) y llegan al mismo tiempo.
+            await Task.WhenAll(AnularAsync(venta.Id), AnularAsync(venta.Id));
+
+            Assert.Equal(10m, await StockDeAsync(id));
+            Assert.Single(await RegistrosAsync(TipoRegistro.Venta, venta.Id.ToString()), r => r.Accion == AccionHistorial.Anulacion);
+        }
+
         // =========================================================
         // D-62: el stock negativo se avisa, pero no frena la venta
         // =========================================================
@@ -117,7 +131,7 @@ namespace Valentina_Clear.Tests
             Assert.Null(await StockDeAsync(id));
 
             await using var scope = _app.Scope();
-            Assert.DoesNotContain((await Servicio(scope).BuildParaReponerAsync()).Productos, p => p.ProductoId == id);
+            Assert.DoesNotContain((await Servicio(scope).BuildParaReponerAsync(pageSize: 1000)).Productos, p => p.ProductoId == id);
 
             // Al contar, el stock queda en lo que hay de verdad, sin importar lo vendido antes.
             await Servicio(scope).AjustarAsync(id, 6m, "Primer conteo");
@@ -263,10 +277,19 @@ namespace Valentina_Clear.Tests
                 await scope.ServiceProvider.GetRequiredService<IProductosService>().AlternarActivoAsync(inactivo);
 
             await using var check = _app.Scope();
-            var lista = (await Servicio(check).BuildParaReponerAsync()).Productos.Select(p => p.ProductoId).ToList();
+            var lista = (await Servicio(check).BuildParaReponerAsync(pageSize: 1000)).Productos.Select(p => p.ProductoId).ToList();
             Assert.DoesNotContain(inactivo, lista);
             Assert.True(lista.IndexOf(mucho) < lista.IndexOf(poco), "Le faltan 10 contra 1: va primero.");
             Assert.True(await Servicio(check).CantidadParaReponerAsync() >= 2);
+
+            // Su pantalla de stock tampoco dice "Para reponer"; la de un activo, sí.
+            Assert.False((await Servicio(check).BuildProductoAsync(inactivo, 1, 15)).ParaReponer);
+            Assert.True((await Servicio(check).BuildProductoAsync(mucho, 1, 15)).ParaReponer);
+
+            // La lista pagina con _Paginador: el total cuenta todos, la página trae solo los suyos.
+            var pagina = await Servicio(check).BuildParaReponerAsync(1, 1);
+            Assert.Single(pagina.Productos);
+            Assert.True(pagina.Pager.TotalItems >= 2);
         }
 
         // =========================================================
@@ -297,10 +320,16 @@ namespace Valentina_Clear.Tests
             Assert.Contains("Para reponer", pantalla);
 
             // Aparece en "Para reponer", en el menú y en el aviso de Ventas (la pantalla de inicio).
-            Assert.Contains(nombre, WebUtility.HtmlDecode(await nav.HtmlAsync("/Stock/ParaReponer")));
+            // La lista pagina y va por urgencia: este (le falta 0,5) puede no estar en la primera página.
+            Assert.True(await ParaReponerAsync(id));
+            var paraReponer = WebUtility.HtmlDecode(await nav.HtmlAsync("/Stock/ParaReponer"));
+            Assert.Contains("Mostrando 1-", paraReponer);
             var ventas = await nav.HtmlAsync("/Ventas/Index");
             Assert.Contains("avisoParaReponer", ventas);
             Assert.Contains("menuParaReponer", ventas);
+
+            // El número que site.js usa para poner al día el menú y el aviso sin recargar.
+            Assert.True(int.Parse(await nav.HtmlAsync("/Stock/CantidadParaReponer")) >= 1);
 
             // La lista de productos muestra el stock.
             var lista = WebUtility.HtmlDecode(await nav.HtmlAsync("/Productos/Index?q=" + Uri.EscapeDataString(nombre)));
@@ -368,7 +397,7 @@ namespace Valentina_Clear.Tests
         private async Task<bool> ParaReponerAsync(int id)
         {
             await using var scope = _app.Scope();
-            return (await Servicio(scope).BuildParaReponerAsync()).Productos.Any(p => p.ProductoId == id);
+            return (await Servicio(scope).BuildParaReponerAsync(pageSize: 1000)).Productos.Any(p => p.ProductoId == id);
         }
 
         private async Task<int> CrearProductoAsync(string nombre)
@@ -398,6 +427,13 @@ namespace Valentina_Clear.Tests
             await using var scope = _app.Scope();
             var localId = await LocalActual.LocalPrincipalIdAsync(Db(scope));
             return await scope.ServiceProvider.GetRequiredService<IVentasService>().ToggleEstadoAsync(ventaId, localId);
+        }
+
+        private async Task AnularAsync(int ventaId)
+        {
+            await using var scope = _app.Scope();
+            var localId = await LocalActual.LocalPrincipalIdAsync(Db(scope));
+            await scope.ServiceProvider.GetRequiredService<IVentasService>().ToggleEstadoAsync(ventaId, localId, anular: true);
         }
 
         private async Task<List<RegistroHistorial>> RegistrosAsync(TipoRegistro tipo, string entidadId)
