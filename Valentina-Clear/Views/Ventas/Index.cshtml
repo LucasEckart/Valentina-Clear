@@ -1,4 +1,4 @@
-@model Valentina_Clear.ViewModels.Ventas.VentasIndexVM
+﻿@model Valentina_Clear.ViewModels.Ventas.VentasIndexVM
 
 @{
     ViewData["Title"] = "Ventas";
@@ -14,6 +14,18 @@
         + Nueva venta
     </button>
 </div>
+
+@* F-07: la pantalla de inicio avisa cuántos productos hay para reponer y lleva a la lista. *@
+@if (Model.ParaReponer > 0)
+{
+    <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2" id="avisoParaReponer">
+        <span>
+            <i class="bi bi-cart-plus me-1"></i>
+            Hay <strong>@Model.ParaReponer</strong> @(Model.ParaReponer == 1 ? "producto" : "productos") para reponer.
+        </span>
+        <a class="btn btn-warning" asp-controller="Stock" asp-action="ParaReponer">Ver</a>
+    </div>
+}
 
 <div id="ventasKpisWrap">
     @await Html.PartialAsync("_VentasKpis", Model.Kpis)

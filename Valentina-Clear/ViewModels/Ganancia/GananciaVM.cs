@@ -9,10 +9,22 @@ namespace Valentina_Clear.ViewModels.Ganancia
         Fechas = 4
     }
 
+    /// <summary>Cómo se ordena la tabla "Por producto" de la pantalla Ganancia.</summary>
+    public enum OrdenGanancia
+    {
+        /// <summary>De mayor a menor ganancia (el de siempre).</summary>
+        Ganancia = 1,
+        /// <summary>De lo que más se vendió (cantidad) a lo que menos.</summary>
+        Cantidad = 2,
+        /// <summary>De mayor a menor total vendido (plata cobrada).</summary>
+        Vendido = 3
+    }
+
     /// <summary>F-05: ganancia por producto en un período.</summary>
     public class GananciaVM
     {
         public PeriodoGanancia Periodo { get; set; } = PeriodoGanancia.Mes;
+        public OrdenGanancia Orden { get; set; } = OrdenGanancia.Ganancia;
 
         /// <summary>Días (hora argentina) del período, inclusive.</summary>
         public DateTime Desde { get; set; }
@@ -25,7 +37,7 @@ namespace Valentina_Clear.ViewModels.Ganancia
         public decimal Ganancia { get; set; }
         public int ItemsSinCosto { get; set; }
 
-        /// <summary>De mayor a menor ganancia; los que no tienen ninguna venta con costo, al final.</summary>
+        /// <summary>Según Orden. Por ganancia, los que no tienen ninguna venta con costo van al final.</summary>
         public List<GananciaProductoVM> Productos { get; set; } = new();
     }
 

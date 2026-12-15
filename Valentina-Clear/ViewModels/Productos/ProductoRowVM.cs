@@ -26,6 +26,14 @@ namespace Valentina_Clear.ViewModels.Productos
 
         public bool Activo { get; set; }
 
+        /// <summary>F-06: stock actual. Null = "sin contar".</summary>
+        public decimal? Stock { get; set; }
+
+        /// <summary>F-07: mínimo. Null = sin mínimo.</summary>
+        public decimal? StockMinimo { get; set; }
+
+        public bool ParaReponer => Activo && Stock.HasValue && StockMinimo.HasValue && Stock <= StockMinimo;
+
         /// <summary>"900 ml", "1,5 L" o null si no tiene tamaño.</summary>
         public string? Tamano => TamanoCantidad.HasValue && TamanoUnidad != null
             ? $"{TamanoCantidad.Value.ToString("0.####", Valentina_Clear.Infrastructure.Formato.Cultura)} {TamanoUnidad}"

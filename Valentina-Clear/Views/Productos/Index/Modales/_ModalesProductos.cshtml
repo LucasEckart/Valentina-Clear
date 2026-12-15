@@ -4,14 +4,18 @@
 @* F-10: un solo formulario para cargar y editar un producto.
    Categoría y marca: se elige una de la lista o se escribe una nueva (se crea al guardar). *@
 
-<datalist id="dlCategorias">
+@* Las listas se actualizan sin recargar (parcial.js), por si se creó o desactivó una categoría o una marca.
+   data-inactivas: las desactivadas, para avisar que el producto va a quedar en una de ellas. *@
+<datalist id="dlCategorias" data-parcial
+          data-inactivas="@System.Text.Json.JsonSerializer.Serialize(Model.CategoriasInactivas)">
     @foreach (var c in Model.CategoriasActivas)
     {
         <option value="@c"></option>
     }
 </datalist>
 
-<datalist id="dlMarcas">
+<datalist id="dlMarcas" data-parcial
+          data-inactivas="@System.Text.Json.JsonSerializer.Serialize(Model.MarcasInactivas)">
     @foreach (var m in Model.MarcasActivas)
     {
         <option value="@m"></option>
@@ -31,9 +35,7 @@
                   action="@Url.Action("Create", "Productos")"
                   data-url-crear="@Url.Action("Create", "Productos")"
                   data-url-editar="@Url.Action("Edit", "Productos")"
-                  data-url-repetido="@Url.Action("NombreRepetido", "Productos")"
-                  data-categorias-inactivas="@System.Text.Json.JsonSerializer.Serialize(Model.CategoriasInactivas)"
-                  data-marcas-inactivas="@System.Text.Json.JsonSerializer.Serialize(Model.MarcasInactivas)">
+                  data-url-repetido="@Url.Action("NombreRepetido", "Productos")">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="id" id="prodId" />
 

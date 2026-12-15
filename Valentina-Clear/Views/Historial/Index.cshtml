@@ -7,7 +7,8 @@
     var f = Model.Filtros;
 }
 
-<div class="page-container">
+@* Se actualiza sin recargar la pantalla (parcial.js). *@
+<div class="page-container" id="historialContenido" data-parcial>
 
     <p class="text-muted mb-3">
         Todo lo que se hizo en el sistema, con quién lo hizo. Lo más nuevo, primero. El historial no se puede modificar ni borrar.
@@ -106,59 +107,16 @@
         </div>
     </div>
 
-    @if (pg.TotalPages > 1)
-    {
-        <div class="d-flex justify-content-between align-items-center mt-3 paginador">
-            <div class="text-muted small">
-                Mostrando @pg.StartItem-@pg.EndItem de @pg.TotalItems
-            </div>
-
-            <div class="d-flex align-items-center gap-2">
-                <a class="btn btn-sm btn-light @(pg.HasPrev ? "" : "disabled")"
-                   asp-action="Index"
-                   asp-route-desde="@(f.Desde?.ToString("yyyy-MM-dd"))"
-                   asp-route-hasta="@(f.Hasta?.ToString("yyyy-MM-dd"))"
-                   asp-route-cuenta="@f.Cuenta"
-                   asp-route-grupo="@f.Grupo"
-                   asp-route-accion="@f.Accion"
-                   asp-route-page="@(pg.Page - 1)">
-                    <i class="bi bi-chevron-left"></i><span class="ms-1 texto-pc">Más nuevos</span>
-                </a>
-
-                <nav>
-                    <ul class="pagination pagination-sm mb-0">
-                        @{
-                            var start = Math.Max(1, pg.Page - 2);
-                            var end = Math.Min(pg.TotalPages, pg.Page + 2);
-                        }
-                        @for (int i = start; i <= end; i++)
-                        {
-                            <li class="page-item @(i == pg.Page ? "active" : "")">
-                                <a class="page-link"
-                                   asp-action="Index"
-                                   asp-route-desde="@(f.Desde?.ToString("yyyy-MM-dd"))"
-                                   asp-route-hasta="@(f.Hasta?.ToString("yyyy-MM-dd"))"
-                                   asp-route-cuenta="@f.Cuenta"
-                                   asp-route-grupo="@f.Grupo"
-                   asp-route-accion="@f.Accion"
-                                   asp-route-page="@i">@i</a>
-                            </li>
-                        }
-                    </ul>
-                </nav>
-
-                <a class="btn btn-sm btn-light @(pg.HasNext ? "" : "disabled")"
-                   asp-action="Index"
-                   asp-route-desde="@(f.Desde?.ToString("yyyy-MM-dd"))"
-                   asp-route-hasta="@(f.Hasta?.ToString("yyyy-MM-dd"))"
-                   asp-route-cuenta="@f.Cuenta"
-                   asp-route-grupo="@f.Grupo"
-                   asp-route-accion="@f.Accion"
-                   asp-route-page="@(pg.Page + 1)">
-                    <span class="me-1 texto-pc">Más viejos</span><i class="bi bi-chevron-right"></i>
-                </a>
-            </div>
-        </div>
-    }
+    <partial name="_Paginador" model="@(Valentina_Clear.ViewModels.PaginadorVM.DeLoMasNuevo(pg,
+        n => Url.Action("Index", new
+        {
+            desde = f.Desde?.ToString("yyyy-MM-dd"),
+            hasta = f.Hasta?.ToString("yyyy-MM-dd"),
+            cuenta = f.Cuenta,
+            grupo = f.Grupo,
+            accion = f.Accion,
+            page = n
+        })!,
+        "Páginas del historial", "mt-3"))" />
 
 </div>

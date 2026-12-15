@@ -94,7 +94,7 @@ namespace Valentina_Clear.Application.Servicios.Historial
         {
             var opciones = new (AccionFiltro Valor, string Texto)[]
             {
-                (AccionFiltro.Altas, "Altas y ventas confirmadas"),
+                (AccionFiltro.Altas, "Altas, ventas, ingresos y conteos"),
                 (AccionFiltro.Cambios, "Cambios"),
                 (AccionFiltro.Anulaciones, "Anulaciones"),
                 (AccionFiltro.Activaciones, "Activó o desactivó")
@@ -113,6 +113,7 @@ namespace Valentina_Clear.Application.Servicios.Historial
             GrupoHistorial.CategoriasYMarcas => [TipoRegistro.Categoria, TipoRegistro.Marca],
             GrupoHistorial.Clientes => [TipoRegistro.Cliente],
             GrupoHistorial.Usuarios => [TipoRegistro.Usuario],
+            GrupoHistorial.Stock => [TipoRegistro.Stock],
             _ => [TipoRegistro.Local, TipoRegistro.TipoVenta, TipoRegistro.MedioPago]
         };
 
@@ -122,6 +123,7 @@ namespace Valentina_Clear.Application.Servicios.Historial
             {
                 (GrupoHistorial.Ventas, "Ventas"),
                 (GrupoHistorial.Productos, "Productos"),
+                (GrupoHistorial.Stock, "Stock (ingresos y conteos)"),
                 (GrupoHistorial.CategoriasYMarcas, "Categorías y marcas"),
                 (GrupoHistorial.Clientes, "Clientes"),
                 (GrupoHistorial.Usuarios, "Usuarios"),

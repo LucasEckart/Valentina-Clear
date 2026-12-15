@@ -52,6 +52,34 @@ namespace Valentina_Clear.Tests
             Assert.Contains("El nombre de la categoría es obligatorio.", WebUtility.HtmlDecode(html));
         }
 
+        [Theory]
+        [InlineData("/Productos/Index?tab=productos&q=x&page=3", "/Productos/Index?tab=productos&q=x&page=3")] // mismo lugar
+        [InlineData("/Clientes", "/Productos/Index?tab=productos")]                                            // otra pantalla: no
+        [InlineData("https://otro.sitio/Productos", "/Productos/Index?tab=productos")]                         // afuera: nunca
+        public async Task Al_activar_o_desactivar_un_producto_vuelve_a_la_misma_pagina_y_filtros(string returnUrl, string esperado)
+        {
+            var nav = Navegador.Nuevo(_app);
+            Assert.True(await nav.IngresarAsync(AppFixture.AdminUser, AppFixture.AdminPassword));
+
+            int id;
+            await using (var scope = _app.Scope())
+            {
+                id = await scope.ServiceProvider.GetRequiredService<IProductosService>().CrearAsync(
+                    new ProductoDatos("Vuelta " + Guid.NewGuid().ToString("N")[..8], "Limpieza", null, null, null, null, 100m, null));
+            }
+
+            var token = await nav.TokenDeAsync("/Productos/Index?tab=productos");
+            var res = await nav.Http.PostAsync("/Productos/ToggleActivo", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["id"] = id.ToString(),
+                ["returnUrl"] = returnUrl,
+                ["__RequestVerificationToken"] = token
+            }));
+
+            Assert.Equal(HttpStatusCode.Redirect, res.StatusCode);
+            Assert.Equal(esperado, res.Headers.Location!.ToString());
+        }
+
         [Fact]
         public async Task El_detalle_de_una_venta_que_no_existe_da_no_encontrado()
         {

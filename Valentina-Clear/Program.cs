@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Identity;
@@ -8,6 +8,7 @@ using Valentina_Clear.Application.Servicios.Ganancia;
 using Valentina_Clear.Application.Servicios.Historial;
 using Valentina_Clear.Application.Servicios.Locales;
 using Valentina_Clear.Application.Servicios.Productos;
+using Valentina_Clear.Application.Servicios.Stock;
 using Valentina_Clear.Application.Servicios.Usuarios;
 using Valentina_Clear.Application.Servicios.Ventas;
 using Valentina_Clear.Infrastructure.Data;
@@ -83,6 +84,7 @@ builder.Services.AddScoped<ICategoriasService, CategoriasService>();
 builder.Services.AddScoped<IMarcasService, MarcasService>();
 builder.Services.AddScoped<IHistorialService, HistorialService>();
 builder.Services.AddScoped<IGananciaService, GananciaService>();
+builder.Services.AddScoped<IStockService, StockService>();
 
 
 var app = builder.Build();

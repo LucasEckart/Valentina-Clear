@@ -28,6 +28,22 @@ namespace Valentina_Clear.Tests
 
         private static string Sufijo() => Guid.NewGuid().ToString("N")[..6];
 
+        [Theory]
+        [InlineData(OrdenGanancia.Ganancia, "Mucha ganancia,Poca ganancia,Sin costo")] // sin costo, al final
+        [InlineData(OrdenGanancia.Cantidad, "Sin costo,Poca ganancia,Mucha ganancia")]
+        [InlineData(OrdenGanancia.Vendido, "Poca ganancia,Mucha ganancia,Sin costo")]
+        public void La_ganancia_por_producto_se_ordena_por_ganancia_cantidad_o_total_vendido(OrdenGanancia orden, string esperado)
+        {
+            var productos = new[]
+            {
+                new GananciaProductoVM { Nombre = "Poca ganancia", Cantidad = 5, Vendido = 9000m, Ganancia = 100m },
+                new GananciaProductoVM { Nombre = "Sin costo", Cantidad = 20, Vendido = 2000m, Ganancia = null },
+                new GananciaProductoVM { Nombre = "Mucha ganancia", Cantidad = 2, Vendido = 3000m, Ganancia = 1500m },
+            };
+
+            Assert.Equal(esperado, string.Join(",", GananciaService.Ordenar(productos, orden).Select(p => p.Nombre)));
+        }
+
         // =========================================================
         // F-04 — Costo
         // =========================================================

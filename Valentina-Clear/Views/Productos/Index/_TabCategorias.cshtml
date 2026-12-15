@@ -107,55 +107,13 @@
         </table>
 
 
-        @if (p.TotalItems > 0)
+        <partial name="_Paginador" model="@(new Valentina_Clear.ViewModels.PaginadorVM
         {
-            <div class="d-flex justify-content-between align-items-center mt-3 paginador">
-
-                <div class="text-muted small">
-                    Mostrando @p.StartItem-@p.EndItem de @p.TotalItems
-                </div>
-
-                <div class="d-flex align-items-center gap-2">
-
-                    <a class="btn btn-sm btn-light @(p.HasPrev ? "" : "disabled")"
-                       asp-action="Index"
-                       asp-route-tab="categorias"
-                       asp-route-q="@Model.Filtros.Q"
-                       asp-route-page="@(p.Page - 1)">
-                        <i class="bi bi-chevron-left"></i><span class="ms-1 texto-pc">Anterior</span>
-                    </a>
-
-                    <nav>
-                        <ul class="pagination pagination-sm mb-0">
-                            @{
-                                var start = Math.Max(1, p.Page - 2);
-                                var end = Math.Min(p.TotalPages, p.Page + 2);
-                            }
-
-                            @for (int i = start; i <= end; i++)
-                            {
-                                <li class="page-item @(i == p.Page ? "active" : "")">
-                                    <a class="page-link"
-                                       asp-action="Index"
-                                       asp-route-tab="categorias"
-                                       asp-route-q="@Model.Filtros.Q"
-                                       asp-route-page="@i">@i</a>
-                                </li>
-                            }
-                        </ul>
-                    </nav>
-
-                    <a class="btn btn-sm btn-light @(p.HasNext ? "" : "disabled")"
-                       asp-action="Index"
-                       asp-route-tab="categorias"
-                       asp-route-q="@Model.Filtros.Q"
-                       asp-route-page="@(p.Page + 1)">
-                        <span class="me-1 texto-pc">Siguiente</span><i class="bi bi-chevron-right"></i>
-                    </a>
-
-                </div>
-            </div>
-        }
+            Pager = Model.CategoriasPager,
+            Clase = "mt-3",
+            Etiqueta = "Páginas de categorías",
+            Url = n => Url.Action("Index", new { tab = "categorias", q = Model.Filtros.Q, page = n })!
+        })" />
 
     </div>
 </div>

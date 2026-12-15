@@ -45,6 +45,16 @@ namespace Valentina_Clear.Models.Entidades
 
         public bool Activo { get; set; } = true;
 
+        /// <summary>
+        /// F-07: por debajo de esto (o igual), el producto aparece en "Para reponer". Opcional:
+        /// sin mínimo, nunca aparece. El stock en sí no es un campo: es la suma de los movimientos (F-06).
+        /// </summary>
+        [Column(TypeName = "decimal(18,2)")]
+        [Range(0, 999999)]
+        public decimal? StockMinimo { get; set; }
+
         public ICollection<VentaItem> VentaItems { get; set; } = new List<VentaItem>();
+
+        public ICollection<MovimientoStock> MovimientosStock { get; set; } = new List<MovimientoStock>();
     }
 }

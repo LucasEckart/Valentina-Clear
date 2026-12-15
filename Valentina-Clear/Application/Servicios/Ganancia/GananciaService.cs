@@ -11,7 +11,8 @@ namespace Valentina_Clear.Application.Servicios.Ganancia
 
         public GananciaService(AppDbContext db) => _db = db;
 
-        public async Task<GananciaVM> PorProductoAsync(int localId, PeriodoGanancia periodo, DateTime? desde, DateTime? hasta)
+        public async Task<GananciaVM> PorProductoAsync(int localId, PeriodoGanancia periodo, DateTime? desde, DateTime? hasta,
+            OrdenGanancia orden = OrdenGanancia.Ganancia)
         {
             // Es una consulta: en vez de dar error, una fecha que falta se completa y un rango al revés se da vuelta.
             var (d, h) = Rango(periodo, desde, hasta);
@@ -34,7 +35,7 @@ namespace Valentina_Clear.Application.Servicios.Ganancia
                 })
                 .ToListAsync();
 
-            var productos = filas
+            IEnumerable<GananciaProductoVM> productos = filas
                 .Select(f => new GananciaProductoVM
                 {
                     ProductoId = f.ProductoId,
@@ -44,23 +45,37 @@ namespace Valentina_Clear.Application.Servicios.Ganancia
                     Costo = f.ConCosto > 0 ? Math.Round(f.Costo, 2) : null,
                     Ganancia = f.ConCosto > 0 ? Math.Round(f.Ganancia, 2) : null,
                     ItemsSinCosto = f.SinCosto
-                })
-                .OrderByDescending(p => p.Ganancia.HasValue)
-                .ThenByDescending(p => p.Ganancia)
-                .ThenByDescending(p => p.Vendido)
-                .ToList();
+                });
+            var lista = Ordenar(productos, orden).ToList();
 
             return new GananciaVM
             {
                 Periodo = periodo,
+                Orden = Enum.IsDefined(orden) ? orden : OrdenGanancia.Ganancia,
                 Desde = d,
                 Hasta = h,
                 TextoPeriodo = TextoPeriodo(periodo, d, h),
-                TotalVendido = productos.Sum(p => p.Vendido),
-                Ganancia = productos.Sum(p => p.Ganancia ?? 0m),
-                ItemsSinCosto = productos.Sum(p => p.ItemsSinCosto),
-                Productos = productos
+                TotalVendido = lista.Sum(p => p.Vendido),
+                Ganancia = lista.Sum(p => p.Ganancia ?? 0m),
+                ItemsSinCosto = lista.Sum(p => p.ItemsSinCosto),
+                Productos = lista
             };
+        }
+
+        /// <summary>
+        /// Orden de la tabla. En cada caso, a igual valor desempata lo que más plata dejó y después el nombre,
+        /// para que el orden no cambie de una consulta a otra.
+        /// </summary>
+        public static IEnumerable<GananciaProductoVM> Ordenar(IEnumerable<GananciaProductoVM> productos, OrdenGanancia orden)
+        {
+            var ordenados = orden switch
+            {
+                OrdenGanancia.Cantidad => productos.OrderByDescending(p => p.Cantidad).ThenByDescending(p => p.Vendido),
+                OrdenGanancia.Vendido => productos.OrderByDescending(p => p.Vendido).ThenByDescending(p => p.Ganancia ?? decimal.MinValue),
+                // Por ganancia: lo vendido sin ningún costo no tiene ganancia calculada y va al final.
+                _ => productos.OrderByDescending(p => p.Ganancia.HasValue).ThenByDescending(p => p.Ganancia).ThenByDescending(p => p.Vendido)
+            };
+            return ordenados.ThenBy(p => p.Nombre, StringComparer.CurrentCultureIgnoreCase);
         }
 
         /// <summary>Días del período (hora argentina), inclusive. La semana empieza el lunes.</summary>

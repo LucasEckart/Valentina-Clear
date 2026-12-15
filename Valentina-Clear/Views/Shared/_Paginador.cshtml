@@ -1,0 +1,62 @@
+@model Valentina_Clear.ViewModels.PaginadorVM
+@* Paginación única de todas las tablas: « Primera, ‹ Anterior, números, Siguiente ›, Última ».
+   En el celular (celular.css) se ven solo íconos y la página actual con sus vecinas, para que entre en 360 px.
+   Ver PaginadorVM: enlaces (Url) o botones con data-page (ClaseJs). *@
+@{
+    var pg = Model.Pager;
+    var inicio = Math.Max(1, pg.Page - 2);
+    var fin = Math.Min(pg.TotalPages, pg.Page + 2);
+
+    // Un botón de la fila: enlace o botón, apagado si no lleva a ningún lado.
+    void Boton(int pagina, bool apagado, string clase, string titulo, string? icono, string? texto, bool textoDespues, bool actual = false)
+    {
+        if (Model.Url != null)
+        {
+            <a class="@clase @(apagado ? "disabled" : "")" href="@(apagado ? null : Model.Url(pagina))" title="@titulo"
+               aria-disabled="@(apagado ? "true" : null)" aria-current="@(actual ? "page" : null)">@Contenido(icono, texto, textoDespues)</a>
+        }
+        else
+        {
+            <button type="button" class="@clase @Model.ClaseJs" data-page="@pagina" title="@titulo" disabled="@apagado"
+                    aria-current="@(actual ? "page" : null)">@Contenido(icono, texto, textoDespues)</button>
+        }
+    }
+
+    Microsoft.AspNetCore.Html.IHtmlContent Contenido(string? icono, string? texto, bool textoDespues)
+    {
+        if (icono == null) return new Microsoft.AspNetCore.Html.HtmlString(texto);
+        var i = $"<i class=\"bi {icono}\"></i>";
+        var t = $"<span class=\"texto-pc {(textoDespues ? "ms-1" : "me-1")}\">{System.Net.WebUtility.HtmlEncode(texto)}</span>";
+        return new Microsoft.AspNetCore.Html.HtmlString(textoDespues ? i + t : t + i);
+    }
+}
+
+@if (pg.TotalItems > 0)
+{
+    <div class="d-flex justify-content-between align-items-center paginador @Model.Clase">
+        <div class="text-muted small">
+            Mostrando @pg.StartItem-@pg.EndItem de @pg.TotalItems
+        </div>
+
+        @if (pg.TotalPages > 1)
+        {
+            <nav class="d-flex align-items-center gap-2" aria-label="@Model.Etiqueta">
+                @{ Boton(1, !pg.HasPrev, "btn btn-sm btn-light", Model.TextoPrimera, "bi-chevron-double-left", Model.TextoPrimera, true); }
+                @{ Boton(pg.Page - 1, !pg.HasPrev, "btn btn-sm btn-light", Model.TextoAnterior, "bi-chevron-left", Model.TextoAnterior, true); }
+
+                <ul class="pagination pagination-sm mb-0">
+                    @for (int i = inicio; i <= fin; i++)
+                    {
+                        @* En el celular se ven solo la actual y sus vecinas (celular.css: pagina-lejos). *@
+                        <li class="page-item @(i == pg.Page ? "active" : "") @(Math.Abs(i - pg.Page) > 1 ? "pagina-lejos" : "")">
+                            @{ Boton(i, false, "page-link", $"Página {i}", null, i.ToString(), false, i == pg.Page); }
+                        </li>
+                    }
+                </ul>
+
+                @{ Boton(pg.Page + 1, !pg.HasNext, "btn btn-sm btn-light", Model.TextoSiguiente, "bi-chevron-right", Model.TextoSiguiente, false); }
+                @{ Boton(pg.TotalPages, !pg.HasNext, "btn btn-sm btn-light", Model.TextoUltima, "bi-chevron-double-right", Model.TextoUltima, false); }
+            </nav>
+        }
+    </div>
+}

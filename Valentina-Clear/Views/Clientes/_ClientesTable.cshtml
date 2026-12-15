@@ -85,57 +85,12 @@
         </div>
     </div>
 
-    @if (Model.Pager != null && Model.Pager.TotalPages > 1)
+    @* Paginación compartida; clientes.js escucha los botones .clientes-page. *@
+    <partial name="_Paginador" model="@(new Valentina_Clear.ViewModels.PaginadorVM
     {
-        var p = Model.Pager;
-
-        <div class="card-footer bg-white d-flex align-items-center justify-content-between flex-wrap gap-2">
-            <div class="text-muted small">
-                Mostrando @p.StartItem–@p.EndItem de @p.TotalItems
-            </div>
-
-            <div class="d-flex align-items-center gap-2">
-                <!-- Anterior -->
-                <button type="button"
-                        class="btn btn-sm btn-light clientes-page"
-                        data-page="@(p.Page - 1)"
-                        @(p.HasPrev ? null : "disabled")>
-                    <i class="bi bi-chevron-left"></i>
-                    <span class="ms-1 texto-pc">Anterior</span>
-                </button>
-
-                <!-- Números -->
-                <nav aria-label="Paginación clientes">
-                    <ul class="pagination pagination-sm mb-0">
-                        @{
-                            var start = Math.Max(1, p.Page - 2);
-                            var end = Math.Min(p.TotalPages, p.Page + 2);
-                        }
-
-                        @for (int i = start; i <= end; i++)
-                        {
-                            <li class="page-item @(i == p.Page ? "active" : "")">
-                                <button type="button"
-                                        class="page-link clientes-page"
-                                        data-page="@i">
-                                    @i
-                                </button>
-                            </li>
-                        }
-                    </ul>
-                </nav>
-
-                <!-- Siguiente -->
-                <button type="button"
-                        class="btn btn-sm btn-light clientes-page"
-                        data-page="@(p.Page + 1)"
-                        @(p.HasNext ? null : "disabled")>
-                    <span class="me-1 texto-pc">Siguiente</span>
-                    <i class="bi bi-chevron-right"></i>
-                </button>
-            </div>
-        </div>
-    
-
-    }
+        Pager = Model.Pager,
+        ClaseJs = "clientes-page",
+        Clase = "card-footer bg-white",
+        Etiqueta = "Páginas de clientes"
+    })" />
 </div>

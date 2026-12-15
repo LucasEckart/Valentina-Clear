@@ -123,16 +123,15 @@
     modal.addEventListener("shown.bs.modal", () => nombre.focus());
 
     // ---------- "Se va a crear la categoría / marca nueva" ----------
-    const leerLista = (attr) => { try { return JSON.parse(form.getAttribute(attr) || "[]"); } catch { return []; } };
-    const categoriasInactivas = leerLista("data-categorias-inactivas");
-    const marcasInactivas = leerLista("data-marcas-inactivas");
+    // Las listas se leen cada vez: se actualizan sin recargar la pantalla (parcial.js).
+    const inactivasDe = (listaId) => { try { return JSON.parse($(listaId)?.dataset.inactivas || "[]"); } catch { return []; } };
 
-    function marcarNueva(input, listaId, inactivas, hintId, tipo) {
+    function marcarNueva(input, listaId, hintId, tipo) {
         const hint = $(hintId);
         const valor = input.value.trim();
         const igual = (n) => normalizar(n) === normalizar(valor);
         const activa = Array.from(document.querySelectorAll(`#${listaId} option`)).some((o) => igual(o.value));
-        const desactivada = inactivas.some(igual);
+        const desactivada = inactivasDe(listaId).some(igual);
 
         if (!valor || activa) {
             hint.classList.add("d-none");
@@ -149,8 +148,8 @@
     }
 
     function actualizarNuevas() {
-        marcarNueva(categoria, "dlCategorias", categoriasInactivas, "prodCategoriaNueva", "categoría");
-        marcarNueva(marca, "dlMarcas", marcasInactivas, "prodMarcaNueva", "marca");
+        marcarNueva(categoria, "dlCategorias", "prodCategoriaNueva", "categoría");
+        marcarNueva(marca, "dlMarcas", "prodMarcaNueva", "marca");
     }
 
     categoria.addEventListener("input", actualizarNuevas);
@@ -244,7 +243,11 @@
 
     // Antes de guardar: si el nombre está repetido y todavía no se avisó, se avisa y se espera
     // a que toque "Guardar igual".
+    // Si no está repetido, se vuelve a enviar con requestSubmit (no submit), para que lo guarde parcial.js
+    // sin recargar la pantalla.
+    let revisado = false;
     form.addEventListener("submit", async (e) => {
+        if (revisado) { revisado = false; return; }
         if (nombreAvisado !== null && nombreAvisado === normalizar(nombre.value)) return; // ya avisado
 
         e.preventDefault();
@@ -255,7 +258,8 @@
             mostrarAviso(repetido);
             return;
         }
-        form.submit();
+        revisado = true;
+        form.requestSubmit();
     });
 })();
 

@@ -1,0 +1,40 @@
+@model string
+@* F-06: ingreso de mercadería. La usan la pantalla de stock de un producto y "Para reponer".
+   El botón que la abre trae data-id y data-nombre (ver stock.js). El modelo es la dirección a la que se vuelve. *@
+
+<div class="modal fade" id="modalIngreso" tabindex="-1" aria-hidden="true" aria-labelledby="modalIngresoTitulo">
+    <div class="modal-dialog modal-dialog-centered modal-sm modal-fullscreen-sm-down">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title mb-0" id="modalIngresoTitulo">Ingresó mercadería</h5>
+                    <div class="text-muted small" id="ingresoProductoNombre"></div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <form method="post" asp-controller="Stock" asp-action="Ingresar">
+                <input type="hidden" name="id" id="ingresoProductoId" />
+                <input type="hidden" name="returnUrl" value="@Model" />
+
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label" for="ingresoCantidad">¿Cuánto ingresó?</label>
+                        <input name="cantidad" id="ingresoCantidad" type="number" step="0.01" min="0.01" required
+                               inputmode="decimal" class="form-control form-control-lg" />
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label" for="ingresoNota">Nota <span class="text-muted">(opcional)</span></label>
+                        <input name="nota" id="ingresoNota" class="form-control" maxlength="250" autocomplete="off"
+                               placeholder="Ej: compra al proveedor" />
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

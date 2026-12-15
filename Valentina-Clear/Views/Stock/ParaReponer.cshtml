@@ -1,0 +1,74 @@
+@model Valentina_Clear.ViewModels.Stock.ParaReponerVM
+@using Valentina_Clear.Infrastructure
+
+@{
+    ViewData["Title"] = "Para reponer";
+    var aqui = Context.Request.Path + Context.Request.QueryString;
+}
+
+@* F-07: lo que está en su mínimo o por debajo, lo más urgente primero. Solo productos activos, con mínimo
+   y con el stock ya contado. "Ingresó" carga la mercadería sin salir de la lista. *@
+@* Se actualiza sin recargar la pantalla (parcial.js). *@
+<div class="page-container" id="paraReponerContenido" data-parcial>
+
+    <p class="text-muted mb-3">
+        Productos que llegaron a su stock mínimo. Lo más urgente, primero.
+        Para que un producto avise, ponele un mínimo desde su stock.
+    </p>
+
+    <div class="card shadow-sm border-0 locales-card">
+        <div class="card-header bg-white d-flex align-items-center justify-content-between py-3 locales-card-header">
+            <div class="fw-semibold">Para reponer</div>
+            <span class="badge rounded-pill text-bg-light border locales-pill">@Model.Productos.Count</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table align-middle mb-0 locales-table tabla-tarjetas">
+                <thead>
+                    <tr class="small text-muted text-uppercase locales-thead">
+                        <th>Producto</th>
+                        <th class="text-end">Hay</th>
+                        <th class="text-end">Mínimo</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Productos.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-4">No hay nada para reponer.</td>
+                        </tr>
+                    }
+
+                    @foreach (var p in Model.Productos)
+                    {
+                        <tr class="locales-row">
+                            <td class="celda-titulo fw-semibold">@p.Nombre</td>
+                            <td class="text-end fw-semibold @(p.Stock < 0 ? "text-danger" : "")" data-label="Hay">@Formato.Cantidad(p.Stock)</td>
+                            <td class="text-end" data-label="Mínimo">@Formato.Cantidad(p.StockMinimo)</td>
+                            @* Botones con texto también en la PC: "Ingresó" es la acción principal de esta lista
+                               y no entra en un botón de solo ícono. *@
+                            <td class="text-end celda-acciones text-nowrap">
+                                <button type="button" class="btn btn-primary btn-sm" title="Ingresó mercadería"
+                                        data-bs-toggle="modal" data-bs-target="#modalIngreso"
+                                        data-id="@p.ProductoId" data-nombre="@p.Nombre">
+                                    <i class="bi bi-box-arrow-in-down me-1"></i>Ingresó
+                                </button>
+                                <a class="btn btn-outline-secondary btn-sm ms-1" title="Ver stock"
+                                   asp-action="Producto" asp-route-id="@p.ProductoId">
+                                    <i class="bi bi-list-ul me-1"></i>Ver stock
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<partial name="_ModalIngreso" model="@aqui" />
+
+@section Scripts {
+    <script src="~/js/stock.js" asp-append-version="true"></script>
+}

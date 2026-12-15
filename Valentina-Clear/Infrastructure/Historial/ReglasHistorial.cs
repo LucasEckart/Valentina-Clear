@@ -19,6 +19,14 @@ namespace Valentina_Clear.Infrastructure.Historial
         public const string CampoContrasena = "Contraseña";
         public const string CampoTotal = "Total";
         public const string CampoCobroDistinto = "Cobró distinto";
+        public const string CampoStockNegativo = "Quedó en negativo";
+        public const string CampoMovimiento = "Movimiento";
+        public const string CampoCantidad = "Cantidad";
+        public const string CampoHabia = "Había";
+        public const string CampoQuedo = "Quedó";
+        public const string CampoMotivo = "Motivo";
+        public const string MovimientoIngreso = "Ingreso de mercadería";
+        public const string MovimientoConteo = "Conteo";
         public const string ContrasenaCambiada = "cambiada";
 
         public static readonly IReadOnlyDictionary<Type, Regla> Reglas = new Dictionary<Type, Regla>
@@ -44,7 +52,11 @@ namespace Valentina_Clear.Infrastructure.Historial
                     // Los ítems van dentro de la venta (no tienen propiedades propias acá: solo se muestran en el alta).
                     new("Productos", "los productos", [], ProductosDeVentaAsync),
                     // F-08: lo que se cobró distinto del precio del producto.
-                    new(CampoCobroDistinto, "lo cobrado distinto", [], CobroDistintoAsync)
+                    new(CampoCobroDistinto, "lo cobrado distinto", [], CobroDistintoAsync),
+                    // F-06: lo que la venta dejó con stock negativo (se permite, pero queda registrado).
+                    // También al volver a confirmarla, que descuenta otra vez.
+                    new(CampoStockNegativo, "lo que quedó en negativo", [],
+                        v => ValueTask.FromResult((v.Entidad as Venta)?.StockNegativo), AlCambiarEstado: true)
                 ]
             },
 
@@ -63,7 +75,36 @@ namespace Valentina_Clear.Infrastructure.Historial
                         v => ValueTask.FromResult(Tamano(v[nameof(Producto.TamanoCantidad)] as decimal?, v[nameof(Producto.TamanoUnidad)] as string))),
                     Texto("Código de barras", "el código de barras", nameof(Producto.CodigoBarra)),
                     Pesos("Precio", "el precio", nameof(Producto.PrecioVenta)),
-                    Pesos("Costo", "el costo", nameof(Producto.Costo))
+                    Pesos("Costo", "el costo", nameof(Producto.Costo)),
+                    new("Stock mínimo", "el stock mínimo", [nameof(Producto.StockMinimo)],
+                        v => ValueTask.FromResult(v[nameof(Producto.StockMinimo)] is decimal m ? Formato.Cantidad(m) : null))
+                ]
+            },
+
+            // F-06: los ingresos y los conteos tienen registro propio ("Ingresó 10 de …", "Ajustó el stock de … de 7 a 5").
+            // Los de una venta (venta, anulación, nueva confirmación) no: los registra la venta, que ya lista
+            // productos y cantidades, y suma "Quedó en negativo" si pasa. Así una venta deja un solo registro.
+            [typeof(MovimientoStock)] = new()
+            {
+                Tipo = TipoRegistro.Stock,
+                Registrar = e => MovimientoStock.Cuenta(((MovimientoStock)e).Tipo),
+                Nombre = async v => await v.Nombres.ProductoAsync(v[nameof(MovimientoStock.ProductoId)] as int?) ?? "",
+                Campos =
+                [
+                    new(CampoMovimiento, "el movimiento", [nameof(MovimientoStock.Tipo)],
+                        v => ValueTask.FromResult<string?>(v[nameof(MovimientoStock.Tipo)] switch
+                        {
+                            TipoMovimientoStock.Ingreso => MovimientoIngreso,
+                            TipoMovimientoStock.Ajuste => MovimientoConteo,
+                            var t => t?.ToString()
+                        })),
+                    new(CampoCantidad, "la cantidad", [nameof(MovimientoStock.Cantidad)],
+                        v => ValueTask.FromResult(v[nameof(MovimientoStock.Cantidad)] is decimal c ? Formato.Cantidad(c) : null)),
+                    new(CampoHabia, "lo que había", [],
+                        v => ValueTask.FromResult<string?>(v.Entidad is MovimientoStock m ? Formato.Stock(m.StockAntes) : null)),
+                    new(CampoQuedo, "lo que quedó", [],
+                        v => ValueTask.FromResult(v.Entidad is MovimientoStock { StockDespues: decimal d } ? Formato.Cantidad(d) : null)),
+                    Texto(CampoMotivo, "el motivo", nameof(MovimientoStock.Motivo))
                 ]
             },
 
@@ -253,6 +294,12 @@ namespace Valentina_Clear.Infrastructure.Historial
 
         public Campo[] Campos { get; init; } = [];
 
+        /// <summary>
+        /// Si devuelve false, ese dato no tiene registro propio porque lo registra otro
+        /// (los movimientos de stock de una venta van en el registro de la venta). Null = siempre se registra.
+        /// </summary>
+        public Func<object, bool>? Registrar { get; init; }
+
         /// <summary>Propiedad cuyo cambio es una acción propia (Activo → Activó/Desactivó; EstadoVenta → Anuló/Volvió a confirmar).</summary>
         public string? PropiedadEstado { get; init; }
         public Func<object?, object?, AccionHistorial?>? AccionPorEstado { get; init; }
@@ -261,13 +308,16 @@ namespace Valentina_Clear.Infrastructure.Historial
     /// <summary>
     /// Un campo del historial: su nombre en el negocio, de qué propiedades sale y cómo se muestra.
     /// Oculto: se registra que cambió, pero no los valores (la contraseña).
+    /// AlCambiarEstado: un dato calculado que también se anota al anular o volver a confirmar, si tiene valor
+    /// (lo que quedó en negativo al volver a confirmar una venta).
     /// </summary>
     public sealed record Campo(
         string Nombre,
         string ConArticulo,
         string[] Propiedades,
         Func<Valores, ValueTask<string?>> Mostrar,
-        bool Oculto = false);
+        bool Oculto = false,
+        bool AlCambiarEstado = false);
 
     /// <summary>Los valores de una entidad en un momento (antes o después) para mostrar sus campos.</summary>
     public sealed class Valores

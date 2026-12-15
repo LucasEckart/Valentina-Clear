@@ -11,6 +11,7 @@ namespace Valentina_Clear.Models.Enums
         Usuario = 6,
         Local = 7,
         TipoVenta = 8,
-        MedioPago = 9
+        MedioPago = 9,
+        Stock = 10
     }
 }

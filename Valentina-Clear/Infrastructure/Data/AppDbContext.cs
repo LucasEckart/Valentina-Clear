@@ -45,6 +45,9 @@ namespace Valentina_Clear.Infrastructure.Data
         public DbSet<VentaItem> VentaItems => Set<VentaItem>();
         public DbSet<LocalVentaCounter> LocalVentaCounters => Set<LocalVentaCounter>();
 
+        // F-06: el stock es la suma de los movimientos. Solo se leen y se insertan (un trigger de la base lo asegura).
+        public DbSet<MovimientoStock> MovimientosStock => Set<MovimientoStock>();
+
         // F-03: solo se lee y se inserta (lo escribe este contexto al guardar; ver Infrastructure/Historial).
         public DbSet<RegistroHistorial> Historial => Set<RegistroHistorial>();
 
@@ -56,6 +59,7 @@ namespace Valentina_Clear.Infrastructure.Data
         {
             ChangeTracker.DetectChanges();
             Bitacora.ExigirHistorialIntacto(this);
+            ExigirMovimientosIntactos();
 
             var capturas = await Bitacora.CapturarAsync(this);
             if (capturas.Count == 0)
@@ -81,6 +85,13 @@ namespace Valentina_Clear.Infrastructure.Data
 
         public override int SaveChanges(bool acceptAllChangesOnSuccess)
             => throw new InvalidOperationException("Usá SaveChangesAsync: el historial se arma con consultas asincrónicas.");
+
+        /// <summary>F-06: los movimientos de stock no se modifican ni se borran; un error se corrige con otro movimiento.</summary>
+        private void ExigirMovimientosIntactos()
+        {
+            if (ChangeTracker.Entries<MovimientoStock>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
+                throw new InvalidOperationException("Los movimientos de stock no se pueden modificar ni borrar.");
+        }
 
         public bool HayHistorialPendiente => _bitacora.HayPendientes;
 
@@ -294,6 +305,36 @@ namespace Valentina_Clear.Infrastructure.Data
                 e.Property(i => i.PrecioUnitario).HasColumnType("decimal(18,2)");
                 e.Property(i => i.Subtotal).HasColumnType("decimal(18,2)");
                 e.Property(i => i.Cantidad).HasColumnType("decimal(18,2)");
+            });
+
+            // ============================
+            // MovimientoStock (F-06) -> Producto / Venta / cuenta.
+            // La migración le agrega un trigger que rechaza UPDATE, DELETE y TRUNCATE.
+            // ============================
+            modelBuilder.Entity<MovimientoStock>(e =>
+            {
+                e.Property(m => m.Tipo).HasConversion<string>().HasMaxLength(30);
+                e.Property(m => m.Cantidad).HasColumnType("decimal(18,2)");
+                e.Property(m => m.Motivo).HasMaxLength(250);
+
+                e.HasOne(m => m.Producto)
+                 .WithMany(p => p.MovimientosStock)
+                 .HasForeignKey(m => m.ProductoId)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasOne(m => m.Venta)
+                 .WithMany()
+                 .HasForeignKey(m => m.VentaId)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                // Restrict: las cuentas no se borran (se desactivan).
+                e.HasOne<ApplicationUser>()
+                 .WithMany()
+                 .HasForeignKey(m => m.UsuarioId)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasIndex(m => new { m.ProductoId, m.Id });
+                e.HasIndex(m => m.VentaId);
             });
 
             modelBuilder.Entity<LocalVentaCounter>(e =>

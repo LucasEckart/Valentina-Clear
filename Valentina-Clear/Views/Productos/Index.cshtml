@@ -5,6 +5,8 @@
 }
 <div class="page-container">
 
+    @* Se actualiza sin recargar la pantalla (parcial.js): pestañas, filtros, páginas y lo que se guarda. *@
+    <div id="productosContenido" data-parcial>
     @await Html.PartialAsync("Index/_ProductosHeader", Model)
     @await Html.PartialAsync("Index/_ProductosStats", Model)
 
@@ -23,6 +25,7 @@
     {
         @await Html.PartialAsync("Index/_TabProductos", Model)
     }
+    </div>
 
     @await Html.PartialAsync("Index/_ProductosModals", Model)
 

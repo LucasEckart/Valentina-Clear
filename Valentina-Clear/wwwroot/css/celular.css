@@ -143,6 +143,24 @@ html {
         justify-content: center;
     }
 
+    /* Con "Primera" y "Última" (Productos), la fila tiene que entrar en 360 px:
+       botones un poco más juntos y solo la página actual y sus vecinas. */
+    .paginador > .d-flex {
+        gap: 0.25rem !important;
+    }
+
+    .paginador > .d-flex > .btn {
+        min-width: 40px;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .paginador .pagina-lejos {
+        display: none;
+    }
+
     .texto-pc {
         display: none;
     }
@@ -264,10 +282,17 @@ html {
                     border-top: 1px solid #f1f5f9 !important;
                 }
 
+    /* Si los botones no entran en una fila (Productos tiene cuatro), pasan a la siguiente
+       en vez de empujar la tarjeta fuera de la pantalla. El que queda solo ocupa todo el ancho. */
+    .tabla-tarjetas > tbody > tr > td.celda-acciones,
+    .celda-acciones > div {
+        flex-wrap: wrap;
+    }
+
     .celda-acciones > *,
     .celda-acciones > div > *,
     .celda-acciones form {
-        flex: 1 1 0;
+        flex: 1 1 8.5rem;
         display: flex !important; /* le gana a d-inline de los formularios */
         gap: 0.5rem;
         margin: 0 !important;
@@ -280,7 +305,8 @@ html {
     .celda-acciones .btn,
     .celda-acciones .btn-accion,
     .celda-acciones .btn-action {
-        flex: 1 1 0;
+        flex: 1 1 8.5rem; /* dos por fila en un celular de 360 px */
+        white-space: nowrap; /* el texto del botón nunca se parte letra por letra */
         width: auto;
         height: auto;
         min-height: 44px;

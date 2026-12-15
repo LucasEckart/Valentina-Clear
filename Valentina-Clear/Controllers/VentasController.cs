@@ -69,8 +69,14 @@ namespace Valentina_Clear.Controllers
 
             // F-02: el usuario sale de la sesión, nunca del formulario.
             var usuarioId = _users.GetUserId(User)!;
-            var ventaId = await _service.ConfirmarAsync(await LocalIdAsync(), usuarioId, vm);
-            return Ok(new { ventaId });
+            var venta = await _service.ConfirmarAsync(await LocalIdAsync(), usuarioId, vm);
+
+            // Al confirmar, la pantalla pide sus mensajes sin recargarse (parcial.js): se ven arriba.
+            TempData["Success"] = "Venta confirmada.";
+            if (venta.StockNegativo.Count > 0)
+                TempData["Aviso"] = AvisoNegativo(venta.StockNegativo);
+
+            return Ok(new { ventaId = venta.Id });
         }
 
         [HttpGet]
@@ -84,8 +90,18 @@ namespace Valentina_Clear.Controllers
         [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> ToggleEstado(int id)
         {
-            await _service.ToggleEstadoAsync(id, await LocalIdAsync());
+            var negativos = await _service.ToggleEstadoAsync(id, await LocalIdAsync());
+
+            // F-06: volver a confirmar descuenta otra vez; si algo queda negativo, se avisa (no se frena).
+            if (negativos.Count > 0)
+                Response.Headers["X-Aviso"] = Uri.EscapeDataString(AvisoNegativo(negativos));
+
             return await Table(null, 1);
         }
+
+        /// <summary>D-62: el stock negativo se avisa, pero la venta se hace igual (el stock puede no coincidir con la realidad).</summary>
+        private static string AvisoNegativo(List<string> productos)
+            => (productos.Count == 1 ? "Ojo: este producto quedó con stock negativo: " : "Ojo: estos productos quedaron con stock negativo: ")
+               + string.Join("; ", productos) + ". Revisá el stock cuando puedas.";
     }
 }

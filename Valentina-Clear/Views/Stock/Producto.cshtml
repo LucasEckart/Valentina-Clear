@@ -1,0 +1,237 @@
+@model Valentina_Clear.ViewModels.Stock.StockProductoVM
+@using System.Globalization
+@using Valentina_Clear.Infrastructure
+
+@{
+    ViewData["Title"] = "Stock";
+    var pg = Model.Pager;
+    var aqui = Context.Request.Path + Context.Request.QueryString;
+    var sinContar = !Model.Stock.HasValue;
+}
+
+@* F-06: stock de un producto, pensado primero para el celular. El stock es la suma de los movimientos:
+   nunca se edita como un número; se ingresa mercadería o se cuenta lo que hay (con motivo). *@
+@* Se actualiza sin recargar la pantalla (parcial.js). *@
+<div class="page-container" id="stockContenido" data-parcial>
+
+    <div class="mb-3">
+        <a class="btn btn-link px-0" asp-controller="Productos" asp-action="Index" asp-route-tab="productos">
+            <i class="bi bi-chevron-left"></i> Productos
+        </a>
+        <h2 class="h4 mb-0">@Model.Nombre</h2>
+        @if (!Model.Activo)
+        {
+            <span class="badge badge-danger">Inactivo</span>
+        }
+    </div>
+
+    <!-- Cuánto hay -->
+    <div class="row g-2 g-md-3 mb-3">
+        <div class="col-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Hay</div>
+                    @if (sinContar)
+                    {
+                        <div class="fs-3 fw-bold text-muted">@Formato.SinContar</div>
+                    }
+                    else
+                    {
+                        <div class="fs-2 fw-bold @(Model.Stock < 0 ? "text-danger" : "")" id="stockActual">@Formato.Stock(Model.Stock)</div>
+                    }
+                    @if (Model.ParaReponer)
+                    {
+                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Para reponer</span>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Mínimo</div>
+                    <div class="fs-3 fw-bold">@(Model.StockMinimo.HasValue ? Formato.Cantidad(Model.StockMinimo.Value) : "Sin mínimo")</div>
+                    <button type="button" class="btn btn-link px-0" data-bs-toggle="modal" data-bs-target="#modalMinimo">
+                        @(Model.StockMinimo.HasValue ? "Cambiar" : "Poner mínimo")
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (sinContar)
+    {
+        <div class="alert alert-info">
+            Todavía no se contó. Contá cuánto hay para empezar a llevar el stock de este producto.
+        </div>
+    }
+
+    <!-- Acciones: una principal -->
+    <div class="d-grid d-md-flex gap-2 mb-3">
+        @if (sinContar)
+        {
+            <button type="button" class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#modalAjuste">
+                <i class="bi bi-clipboard-check me-1"></i> Contar
+            </button>
+            <button type="button" class="btn btn-outline-primary btn-lg" data-bs-toggle="modal" data-bs-target="#modalIngreso"
+                    data-id="@Model.ProductoId" data-nombre="@Model.Nombre">
+                <i class="bi bi-box-arrow-in-down me-1"></i> Ingresó mercadería
+            </button>
+        }
+        else
+        {
+            <button type="button" class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#modalIngreso"
+                    data-id="@Model.ProductoId" data-nombre="@Model.Nombre">
+                <i class="bi bi-box-arrow-in-down me-1"></i> Ingresó mercadería
+            </button>
+            <button type="button" class="btn btn-outline-primary btn-lg" data-bs-toggle="modal" data-bs-target="#modalAjuste">
+                <i class="bi bi-clipboard-check me-1"></i> Contar
+            </button>
+        }
+    </div>
+
+    <!-- Movimientos -->
+    <div class="card shadow-sm border-0 locales-card">
+        <div class="card-header bg-white d-flex align-items-center justify-content-between py-3 locales-card-header">
+            <div>
+                <div class="fw-semibold">Movimientos</div>
+                <div class="text-muted small">Lo más nuevo primero. No se borran: un error se corrige contando.</div>
+            </div>
+            <span class="badge rounded-pill text-bg-light border locales-pill">@pg.TotalItems</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table align-middle mb-0 locales-table tabla-tarjetas">
+                <thead>
+                    <tr class="small text-muted text-uppercase locales-thead">
+                        <th>Qué fue</th>
+                        <th>Fecha</th>
+                        <th class="text-end">Cantidad</th>
+                        <th class="text-end">Quedó</th>
+                        <th>Cuenta</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Movimientos.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">Todavía no hay movimientos.</td>
+                        </tr>
+                    }
+
+                    @foreach (var m in Model.Movimientos)
+                    {
+                        <tr class="locales-row">
+                            <td class="celda-titulo">
+                                <div class="fw-semibold">@m.Que</div>
+                                @if (!string.IsNullOrEmpty(m.Motivo))
+                                {
+                                    <div class="text-muted small">@m.Motivo</div>
+                                }
+                            </td>
+                            <td data-label="Fecha">@Fechas.ALocal(m.FechaHora).ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="text-end fw-semibold @(m.Cantidad < 0 ? "text-danger" : "text-success")" data-label="Cantidad">
+                                @(m.Cantidad > 0 ? "+" : "")@Formato.Cantidad(m.Cantidad)
+                            </td>
+                            <td class="text-end @(m.Quedo < 0 ? "text-danger fw-semibold" : "")" data-label="Quedó">@Formato.Stock(m.Quedo)</td>
+                            <td data-label="Cuenta">@m.Cuenta</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <partial name="_Paginador" model="@(Valentina_Clear.ViewModels.PaginadorVM.DeLoMasNuevo(pg,
+            n => Url.Action("Producto", new { id = Model.ProductoId, page = n })!,
+            "Páginas de movimientos", "p-3"))" />
+    </div>
+</div>
+
+<partial name="_ModalIngreso" model="@aqui" />
+
+<!-- Contar (ajuste con motivo) -->
+<div class="modal fade" id="modalAjuste" data-parcial tabindex="-1" aria-hidden="true" aria-labelledby="modalAjusteTitulo">
+    <div class="modal-dialog modal-dialog-centered modal-sm modal-fullscreen-sm-down">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title mb-0" id="modalAjusteTitulo">Contar</h5>
+                    <div class="text-muted small">@Model.Nombre</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <form method="post" asp-action="Ajustar">
+                <input type="hidden" name="id" value="@Model.ProductoId" />
+                <input type="hidden" name="returnUrl" value="@aqui" />
+
+                <div class="modal-body">
+                    <p class="text-muted small">
+                        Contá lo que hay de verdad y escribilo. El sistema registra la diferencia@(sinContar ? "" : $" (hoy dice {Formato.Stock(Model.Stock)})").
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label" for="ajusteHay">¿Cuánto hay?</label>
+                        <input name="hay" id="ajusteHay" type="number" step="0.01" min="0" required
+                               inputmode="decimal" class="form-control form-control-lg" />
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label" for="ajusteMotivo">Motivo</label>
+                        <input name="motivo" id="ajusteMotivo" class="form-control" maxlength="250" required
+                               list="dlMotivos" autocomplete="off" placeholder="Ej: conteo, se rompió, vencido" />
+                        <datalist id="dlMotivos">
+                            <option value="Conteo"></option>
+                            <option value="Se rompió"></option>
+                            <option value="Vencido"></option>
+                            <option value="Faltante"></option>
+                        </datalist>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Mínimo (F-07) -->
+<div class="modal fade" id="modalMinimo" data-parcial tabindex="-1" aria-hidden="true" aria-labelledby="modalMinimoTitulo">
+    <div class="modal-dialog modal-dialog-centered modal-sm modal-fullscreen-sm-down">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title mb-0" id="modalMinimoTitulo">Stock mínimo</h5>
+                    <div class="text-muted small">@Model.Nombre</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <form method="post" asp-action="Minimo">
+                <input type="hidden" name="id" value="@Model.ProductoId" />
+                <input type="hidden" name="returnUrl" value="@aqui" />
+
+                <div class="modal-body">
+                    <p class="text-muted small">
+                        Cuando queden esta cantidad o menos, el producto aparece en "Para reponer".
+                        Si lo dejás vacío, no avisa.
+                    </p>
+                    <label class="form-label" for="minimoValor">Mínimo</label>
+                    <input name="minimo" id="minimoValor" type="number" step="0.01" min="0"
+                           inputmode="decimal" class="form-control form-control-lg" placeholder="Sin mínimo"
+                           value="@Model.StockMinimo?.ToString("0.##", CultureInfo.InvariantCulture)" />
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/stock.js" asp-append-version="true"></script>
+}

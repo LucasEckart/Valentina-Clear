@@ -20,11 +20,12 @@ namespace Valentina_Clear.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index(PeriodoGanancia periodo = PeriodoGanancia.Mes, DateTime? desde = null, DateTime? hasta = null)
+        public async Task<IActionResult> Index(PeriodoGanancia periodo = PeriodoGanancia.Mes, DateTime? desde = null, DateTime? hasta = null,
+            OrdenGanancia orden = OrdenGanancia.Ganancia)
         {
             ViewData["Title"] = "Ganancia";
             var localId = await _localActual.GetLocalIdAsync(User);
-            return View(await _service.PorProductoAsync(localId, periodo, desde, hasta));
+            return View(await _service.PorProductoAsync(localId, periodo, desde, hasta, orden));
         }
     }
 }

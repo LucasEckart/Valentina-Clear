@@ -39,3 +39,4 @@ appsettings.*.local.json
 
 # Docker
 .env
+respaldos/

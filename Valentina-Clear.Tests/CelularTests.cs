@@ -51,6 +51,14 @@ namespace Valentina_Clear.Tests
 
             var ventaId = await VenderAsync(nav, productoId);
 
+            // F-06 / F-07: con stock contado y un mínimo, el producto tiene movimientos y aparece para reponer.
+            await using (var scope = _app.Scope())
+            {
+                var stock = scope.ServiceProvider.GetRequiredService<Valentina_Clear.Application.Servicios.Stock.IStockService>();
+                await stock.AjustarAsync(productoId, 1m, "Conteo");
+                await stock.CambiarMinimoAsync(productoId, 3m);
+            }
+
             var pantallas = new[]
             {
                 "/Ventas/Index",
@@ -63,7 +71,9 @@ namespace Valentina_Clear.Tests
                 "/Usuarios/Index",
                 "/Locales/Index",
                 "/Historial/Index",
-                "/Ganancia/Index"
+                "/Ganancia/Index",
+                $"/Stock/Producto/{productoId}",
+                "/Stock/ParaReponer"
             };
 
             var problemas = new List<string>();

@@ -5,6 +5,11 @@
 
 @{
     var direccionLocal = await User.GetLocalDireccionAsync(Services);
+
+    // F-07: cuántos productos hay para reponer, para el contador del menú.
+    var paraReponer = User.Identity?.IsAuthenticated == true
+        ? await Services.GetRequiredService<Valentina_Clear.Application.Servicios.Stock.IStockService>().CantidadParaReponerAsync()
+        : 0;
 }
 
 
@@ -55,6 +60,17 @@
                 </a>
             </li>
 
+            @* F-07: lo que llegó a su stock mínimo. El contador avisa cuántos hay. *@
+            <li class="nav-item">
+                <a class="nav-link" asp-controller="Stock" asp-action="ParaReponer">
+                    <i class="bi bi-cart-plus"></i> Para reponer
+                    @if (paraReponer > 0)
+                    {
+                        <span class="badge rounded-pill bg-warning text-dark ms-1" id="menuParaReponer">@paraReponer</span>
+                    }
+                </a>
+            </li>
+
             @* F-05: ganancia por producto. Para las dos cuentas (D-05). *@
             <li class="nav-item">
                 <a class="nav-link" asp-controller="Ganancia" asp-action="Index">
@@ -102,7 +118,9 @@
 
         <!-- Page Content -->
         <div class="container-fluid py-4 px-4 contenido-pagina">
-            <partial name="_Mensajes" />
+            <div id="mensajes" data-parcial>
+                <partial name="_Mensajes" />
+            </div>
             @RenderBody()
         </div>
     </main>
@@ -112,6 +130,7 @@
 
     <!-- Site JS -->
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/parcial.js" asp-append-version="true"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>

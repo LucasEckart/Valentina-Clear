@@ -407,6 +407,49 @@ namespace Valentina_Clear.Migrations
                     b.ToTable("MediosPago");
                 });
 
+            modelBuilder.Entity("Valentina_Clear.Models.Entidades.MovimientoStock", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Cantidad")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("FechaHora")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Motivo")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<int>("ProductoId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("UsuarioId")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("VentaId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("VentaId");
+
+                    b.HasIndex("ProductoId", "Id");
+
+                    b.ToTable("MovimientosStock");
+                });
+
             modelBuilder.Entity("Valentina_Clear.Models.Entidades.Producto", b =>
                 {
                     b.Property<int>("Id")
@@ -437,6 +480,9 @@ namespace Valentina_Clear.Migrations
                         .HasColumnType("character varying(160)");
 
                     b.Property<decimal?>("PrecioVenta")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("StockMinimo")
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal?>("TamanoCantidad")
@@ -717,6 +763,29 @@ namespace Valentina_Clear.Migrations
                     b.Navigation("Local");
                 });
 
+            modelBuilder.Entity("Valentina_Clear.Models.Entidades.MovimientoStock", b =>
+                {
+                    b.HasOne("Valentina_Clear.Models.Entidades.Producto", "Producto")
+                        .WithMany("MovimientosStock")
+                        .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Valentina_Clear.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Valentina_Clear.Models.Entidades.Venta", "Venta")
+                        .WithMany()
+                        .HasForeignKey("VentaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Producto");
+
+                    b.Navigation("Venta");
+                });
+
             modelBuilder.Entity("Valentina_Clear.Models.Entidades.Producto", b =>
                 {
                     b.HasOne("Valentina_Clear.Models.Entidades.Categoria", "Categoria")
@@ -831,6 +900,8 @@ namespace Valentina_Clear.Migrations
 
             modelBuilder.Entity("Valentina_Clear.Models.Entidades.Producto", b =>
                 {
+                    b.Navigation("MovimientosStock");
+
                     b.Navigation("VentaItems");
                 });
 

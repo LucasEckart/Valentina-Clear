@@ -33,7 +33,7 @@ namespace Valentina_Clear.Tests
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var localId = await LocalActual.LocalPrincipalIdAsync(db);
 
-            var ventaId = await ventas.ConfirmarAsync(localId, usuarioId, await VentaDeAsync(db, productoId, cantidad: 2, precio: 1200m));
+            var ventaId = (await ventas.ConfirmarAsync(localId, usuarioId, await VentaDeAsync(db, productoId, cantidad: 2, precio: 1200m))).Id;
 
             var venta = await db.Ventas.AsNoTracking().FirstAsync(v => v.Id == ventaId);
             Assert.Equal(usuarioId, venta.UsuarioId);
@@ -71,7 +71,7 @@ namespace Valentina_Clear.Tests
             var ventas = scope.ServiceProvider.GetRequiredService<IVentasService>();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var localId = await LocalActual.LocalPrincipalIdAsync(db);
-            var ventaId = await ventas.ConfirmarAsync(localId, usuarioId, await VentaDeAsync(db, productoId, 1, 100m));
+            var ventaId = (await ventas.ConfirmarAsync(localId, usuarioId, await VentaDeAsync(db, productoId, 1, 100m))).Id;
 
             var venta = await db.Ventas.FirstAsync(v => v.Id == ventaId);
             venta.UsuarioId = otroId;
@@ -123,7 +123,7 @@ namespace Valentina_Clear.Tests
             var ventas = scope.ServiceProvider.GetRequiredService<IVentasService>();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var localId = await LocalActual.LocalPrincipalIdAsync(db);
-            var ventaId = await ventas.ConfirmarAsync(localId, usuarioId, await VentaDeAsync(db, productoId, 1, 100m));
+            var ventaId = (await ventas.ConfirmarAsync(localId, usuarioId, await VentaDeAsync(db, productoId, 1, 100m))).Id;
 
             await ventas.ToggleEstadoAsync(ventaId, localId);
             Assert.Equal(EstadoVenta.Anulada, (await db.Ventas.AsNoTracking().FirstAsync(v => v.Id == ventaId)).EstadoVenta);
@@ -150,7 +150,7 @@ namespace Valentina_Clear.Tests
             var ids = await Task.WhenAll(Enumerable.Range(0, 10).Select(async _ =>
             {
                 await using var s = _app.Scope();
-                return await s.ServiceProvider.GetRequiredService<IVentasService>().ConfirmarAsync(localId, usuarioId, form);
+                return (await s.ServiceProvider.GetRequiredService<IVentasService>().ConfirmarAsync(localId, usuarioId, form)).Id;
             }));
 
             await using var check = _app.Scope();

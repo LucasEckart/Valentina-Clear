@@ -1,7 +1,8 @@
 // site.js - Scripts globales de la interfaz (se cargan en todas las páginas):
 //  - Sidebar (mobile)
 //  - Util: sincronización de color (picker <-> hex <-> preview), expuesta como window.__vcColor
-// Cada pantalla tiene su propio archivo: productos.js, clientes.js, ventas.js, usuarios.js, locales.js.
+// Cada pantalla tiene su propio archivo: productos.js, clientes.js, ventas.js, usuarios.js, locales.js, stock.js.
+// parcial.js actualiza solo una parte de la pantalla, sin recargarla (paginas, filtros y formularios).
 
 // ==============================
 // Sidebar (mobile)

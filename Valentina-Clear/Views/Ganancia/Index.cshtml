@@ -6,9 +6,23 @@
 @{
     ViewData["Title"] = "Ganancia";
     string Activo(PeriodoGanancia p) => Model.Periodo == p ? "btn-primary" : "btn-outline-primary";
+    string OrdenActivo(OrdenGanancia o) => Model.Orden == o ? "btn-primary" : "btn-outline-primary";
+
+    // El orden de la tabla se mantiene al cambiar de período, y el período al cambiar de orden.
+    var orden = Model.Orden == OrdenGanancia.Ganancia ? null : Model.Orden.ToString();
+    var esFechas = Model.Periodo == PeriodoGanancia.Fechas;
+    var desdeRuta = esFechas ? Model.Desde.ToString("yyyy-MM-dd") : null;
+    var hastaRuta = esFechas ? Model.Hasta.ToString("yyyy-MM-dd") : null;
+    var subtitulo = Model.Orden switch
+    {
+        OrdenGanancia.Cantidad => "De lo que más se vendió a lo que menos",
+        OrdenGanancia.Vendido => "De mayor a menor total vendido",
+        _ => "De mayor a menor ganancia"
+    };
 }
 
-<div class="page-container">
+@* Se actualiza sin recargar la pantalla (parcial.js). *@
+<div class="page-container" id="gananciaContenido" data-parcial>
 
     <p class="text-muted mb-3">
         Cuánto dejó cada producto: lo cobrado menos lo que costaba al venderlo. Sin contar las ventas anuladas.
@@ -18,13 +32,17 @@
     <div class="card shadow-sm border-0 mb-3">
         <div class="card-body">
             <div class="d-flex gap-2 mb-3">
-                <a class="btn @Activo(PeriodoGanancia.Hoy) flex-fill" asp-action="Index" asp-route-periodo="Hoy">Hoy</a>
-                <a class="btn @Activo(PeriodoGanancia.Semana) flex-fill" asp-action="Index" asp-route-periodo="Semana">Esta semana</a>
-                <a class="btn @Activo(PeriodoGanancia.Mes) flex-fill" asp-action="Index" asp-route-periodo="Mes">Este mes</a>
+                <a class="btn @Activo(PeriodoGanancia.Hoy) flex-fill" asp-action="Index" asp-route-periodo="Hoy" asp-route-orden="@orden">Hoy</a>
+                <a class="btn @Activo(PeriodoGanancia.Semana) flex-fill" asp-action="Index" asp-route-periodo="Semana" asp-route-orden="@orden">Esta semana</a>
+                <a class="btn @Activo(PeriodoGanancia.Mes) flex-fill" asp-action="Index" asp-route-periodo="Mes" asp-route-orden="@orden">Este mes</a>
             </div>
 
             <form method="get" asp-action="Index" class="row g-2 align-items-end">
                 <input type="hidden" name="periodo" value="Fechas" />
+                @if (orden != null)
+                {
+                    <input type="hidden" name="orden" value="@orden" />
+                }
                 <div class="col-6 col-md-4">
                     <label class="form-label" for="gDesde">Desde</label>
                     <input type="date" class="form-control" id="gDesde" name="desde" value="@Model.Desde.ToString("yyyy-MM-dd")" />
@@ -70,9 +88,23 @@
         <div class="card-header bg-white d-flex align-items-center justify-content-between py-3 locales-card-header">
             <div>
                 <div class="fw-semibold">Por producto</div>
-                <div class="text-muted small">De mayor a menor ganancia</div>
+                <div class="text-muted small">@subtitulo</div>
             </div>
             <span class="badge rounded-pill text-bg-light border locales-pill">@Model.Productos.Count</span>
+        </div>
+
+        <!-- Orden de la tabla: tres botones unidos, en una sola fila también en el celular -->
+        <div class="bg-white px-3 py-3 border-bottom">
+            <div class="text-muted small mb-1" id="ordenGananciaTitulo">Ordenar por</div>
+            <div class="btn-group w-100 orden-ganancia" role="group" aria-labelledby="ordenGananciaTitulo">
+                @foreach (var (o, texto) in new[] { (OrdenGanancia.Ganancia, "Mayor ganancia"), (OrdenGanancia.Cantidad, "Más vendidos"), (OrdenGanancia.Vendido, "Total vendido") })
+                {
+                    <a class="btn btn-sm @OrdenActivo(o)" asp-action="Index"
+                       asp-route-periodo="@Model.Periodo" asp-route-desde="@desdeRuta" asp-route-hasta="@hastaRuta"
+                       asp-route-orden="@(o == OrdenGanancia.Ganancia ? null : o.ToString())"
+                       aria-current="@(Model.Orden == o ? "true" : null)">@texto</a>
+                }
+            </div>
         </div>
 
         <div class="table-responsive">

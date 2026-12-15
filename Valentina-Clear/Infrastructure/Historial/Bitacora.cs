@@ -54,6 +54,8 @@ namespace Valentina_Clear.Infrastructure.Historial
 
                 if (ReglasHistorial.Reglas.TryGetValue(tipo, out var regla))
                 {
+                    if (regla.Registrar != null && !regla.Registrar(entry.Entity)) continue;
+
                     var c = await CapturarAsync(entry, regla, nombres);
                     if (c != null) capturas.Add(c);
                 }
@@ -100,6 +102,13 @@ namespace Valentina_Clear.Infrastructure.Historial
                     // aunque no cambie nada.
                     foreach (var campo in regla.Campos)
                     {
+                        if (campo.AlCambiarEstado)
+                        {
+                            var valor = await campo.Mostrar(despues);
+                            if (valor != null) cambios.Add(new CambioCampo { Campo = campo.Nombre, Despues = valor });
+                            continue;
+                        }
+
                         if (!campo.Propiedades.Any(p => Cambio(entry, p))) continue;
 
                         if (campo.Oculto)

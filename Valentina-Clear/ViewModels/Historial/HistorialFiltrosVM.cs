@@ -8,7 +8,8 @@ namespace Valentina_Clear.ViewModels.Historial
         CategoriasYMarcas = 3,
         Clientes = 4,
         Usuarios = 5,
-        Otros = 6
+        Otros = 6,
+        Stock = 7
     }
 
     /// <summary>Grupos del filtro "Acción" (F-03: filtro por tipo de acción).</summary>

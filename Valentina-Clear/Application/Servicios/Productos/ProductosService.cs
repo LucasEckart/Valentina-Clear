@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Valentina_Clear.Infrastructure.Data;
 using Valentina_Clear.Models.Entidades;
+using Valentina_Clear.Models.Enums;
 using Valentina_Clear.ViewModels.Productos;
 
 namespace Valentina_Clear.Application.Servicios.Productos
@@ -319,7 +320,12 @@ namespace Valentina_Clear.Application.Servicios.Productos
                     CodigoBarra = x.CodigoBarra,
                     PrecioVenta = x.PrecioVenta,
                     Costo = x.Costo,
-                    Activo = x.Activo
+                    Activo = x.Activo,
+                    // F-06: el stock es la suma de los movimientos; sin ingreso ni conteo, "sin contar".
+                    Stock = x.MovimientosStock.Any(m => m.Tipo == TipoMovimientoStock.Ingreso || m.Tipo == TipoMovimientoStock.Ajuste)
+                        ? x.MovimientosStock.Sum(m => m.Cantidad)
+                        : null,
+                    StockMinimo = x.StockMinimo
                 })
                 .ToListAsync();
         }

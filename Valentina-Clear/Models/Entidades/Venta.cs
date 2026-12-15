@@ -43,5 +43,12 @@ namespace Valentina_Clear.Models.Entidades
 
         // Nav
         public ICollection<VentaItem> Items { get; set; } = new List<VentaItem>();
+
+        /// <summary>
+        /// F-06: productos que quedaron con stock negativo al confirmar o volver a confirmar esta venta
+        /// ("Lavandina Ayudín 1 L (queda -1)"). No se guarda: lo completa el servicio para el historial.
+        /// </summary>
+        [NotMapped]
+        public string? StockNegativo { get; set; }
     }
 }

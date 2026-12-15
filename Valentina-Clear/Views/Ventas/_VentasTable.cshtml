@@ -82,27 +82,13 @@
             </table>
         </div>
 
-        <div class="p-3 d-flex justify-content-between align-items-center paginador">
-            <div class="text-muted small">
-                @if (Model.TotalResultados == 0)
-                {
-                    <span>Mostrando 0 de 0</span>
-                }
-                else
-                {
-                    var desde = (Model.Pager.Page - 1) * Model.Pager.PageSize + 1;
-                    var hasta = Math.Min(Model.Pager.Page * Model.Pager.PageSize, Model.TotalResultados);
-                    <span>Mostrando @desde - @hasta de @Model.TotalResultados</span>
-                }
-            </div>
-
-            <div class="d-flex gap-1 flex-wrap">
-                @for (int p = 1; p <= Model.Pager.TotalPages; p++)
-                {
-                    var cls = p == Model.Pager.Page ? "btn-primary" : "btn-outline-primary";
-                    <button class="btn btn-sm @cls" type="button" data-page="@p">@p</button>
-                }
-            </div>
-        </div>
+        @* Paginación compartida; ventas.js escucha los botones con data-page. *@
+        <partial name="_Paginador" model="@(new Valentina_Clear.ViewModels.PaginadorVM
+        {
+            Pager = Model.Pager,
+            ClaseJs = "ventas-page",
+            Clase = "p-3",
+            Etiqueta = "Páginas de ventas"
+        })" />
     </div>
 </div>

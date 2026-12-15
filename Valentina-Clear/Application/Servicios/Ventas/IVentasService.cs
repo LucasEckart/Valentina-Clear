@@ -3,6 +3,9 @@ using Valentina_Clear.ViewModels.Ventas;
 
 namespace Valentina_Clear.Application.Servicios.Ventas
 {
+    /// <summary>La venta confirmada y lo que quedó con stock negativo ("Lavandina Ayudín 1 L (queda -1)").</summary>
+    public record VentaConfirmada(int Id, List<string> StockNegativo);
+
     public interface IVentasService
     {
         // ====== LISTADO / INDEX ======
@@ -19,10 +22,18 @@ namespace Valentina_Clear.Application.Servicios.Ventas
         Task<List<ProductoPickVM>> BuscarProductosAsync(int localId, string term, int take = 20);
         Task<List<ClientePickVM>> BuscarClientesAsync(int localId, string term, int take = 20);
 
-        Task<int> ConfirmarAsync(int localId, string usuarioId, ConfirmarVentaVM form);
+        /// <summary>
+        /// Confirma la venta y descuenta el stock en la misma transacción (F-06). Si algún producto queda con
+        /// stock negativo, la venta se confirma igual (D-62) y se informa en <see cref="VentaConfirmada.StockNegativo"/>.
+        /// </summary>
+        Task<VentaConfirmada> ConfirmarAsync(int localId, string usuarioId, ConfirmarVentaVM form);
 
         // ====== ACCIONES ======
-        Task ToggleEstadoAsync(int ventaId, int localId);
+        /// <summary>
+        /// Anula (devuelve el stock) o vuelve a confirmar (lo descuenta otra vez). Devuelve los productos que
+        /// quedaron con stock negativo al volver a confirmar (vacío si no hay o si se anuló).
+        /// </summary>
+        Task<List<string>> ToggleEstadoAsync(int ventaId, int localId);
 
         Task<VentaDetalleVM?> GetDetalleAsync(int ventaId, int localId);
     }

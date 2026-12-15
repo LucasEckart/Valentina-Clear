@@ -19,5 +19,10 @@ namespace Valentina_Clear.Infrastructure
 
         /// <summary>Cantidad sin ceros de más: "2", "0,5", "1,25".</summary>
         public static string Cantidad(decimal cantidad) => cantidad.ToString("0.###", Cultura);
+
+        public const string SinContar = "Sin contar";
+
+        /// <summary>F-06: stock de un producto. Null = todavía no se contó ni ingresó mercadería.</summary>
+        public static string Stock(decimal? stock) => stock.HasValue ? Cantidad(stock.Value) : SinContar;
     }
 }

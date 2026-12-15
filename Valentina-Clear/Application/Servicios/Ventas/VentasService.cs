@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Valentina_Clear.Application.Servicios.Ganancia;
+using Valentina_Clear.Application.Servicios.Stock;
 using Valentina_Clear.Application.Servicios.Ventas;
 using Valentina_Clear.Infrastructure;
 using Valentina_Clear.Infrastructure.Data;
@@ -13,10 +14,12 @@ namespace Valentina_Clear.Application.Servicios.Ventas
     public class VentasService : IVentasService
     {
         private readonly AppDbContext _db;
+        private readonly IStockService _stock;
 
-        public VentasService(AppDbContext db)
+        public VentasService(AppDbContext db, IStockService stock)
         {
             _db = db;
+            _stock = stock;
         }
 
         public async Task<VentasIndexVM> BuildIndexAsync(int localId, VentasFiltrosVM filtros, int page, int pageSize)
@@ -25,7 +28,8 @@ namespace Valentina_Clear.Application.Servicios.Ventas
             {
                 Filtros = filtros,
                 Table = await BuildTableAsync(localId, filtros, page, pageSize),
-                Kpis = await BuildKpisAsync(localId, filtros)
+                Kpis = await BuildKpisAsync(localId, filtros),
+                ParaReponer = await _stock.CantidadParaReponerAsync()
             };
         }
 
@@ -203,7 +207,11 @@ namespace Valentina_Clear.Application.Servicios.Ventas
                 {
                     Id = x.Id,
                     Display = x.Nombre + (x.CodigoBarra != null ? " (" + x.CodigoBarra + ")" : ""),
-                    PrecioSugerido = x.PrecioVenta
+                    PrecioSugerido = x.PrecioVenta,
+                    // F-06: cuánto hay, para avisar antes de confirmar. Sin contar = null (no avisa).
+                    Stock = x.MovimientosStock.Any(m => m.Tipo == TipoMovimientoStock.Ingreso || m.Tipo == TipoMovimientoStock.Ajuste)
+                        ? x.MovimientosStock.Sum(m => m.Cantidad)
+                        : null
                 })
                 .ToListAsync();
         }
@@ -236,7 +244,7 @@ namespace Valentina_Clear.Application.Servicios.Ventas
                 .ToListAsync();
         }
 
-        public async Task<int> ConfirmarAsync(int localId, string usuarioId, ConfirmarVentaVM form)
+        public async Task<VentaConfirmada> ConfirmarAsync(int localId, string usuarioId, ConfirmarVentaVM form)
         {
             // F-02: no puede existir una venta sin usuario.
             if (string.IsNullOrWhiteSpace(usuarioId))
@@ -356,11 +364,15 @@ namespace Valentina_Clear.Application.Servicios.Ventas
             venta.Total = Math.Round(total, 2);
 
             _db.Ventas.Add(venta);
+
+            // F-06: descuenta el stock en la misma transacción. Un negativo se avisa, no frena la venta (D-62).
+            var negativos = await _stock.MoverPorVentaAsync(venta, TipoMovimientoStock.Venta);
+
             await _db.SaveChangesAsync();
 
             await tx.CommitAsync();
 
-            return venta.Id;
+            return new VentaConfirmada(venta.Id, negativos);
         }
 
         public async Task<VentaDetalleVM?> GetDetalleAsync(int ventaId, int localId)
@@ -413,23 +425,29 @@ namespace Valentina_Clear.Application.Servicios.Ventas
             return $"{first}{last}";
         }
 
-        public async Task ToggleEstadoAsync(int ventaId, int localId)
+        public async Task<List<string>> ToggleEstadoAsync(int ventaId, int localId)
         {
-            var query = _db.Ventas.AsQueryable();
+            await using var tx = await _db.Database.BeginTransactionAsync();
 
-            query = query.Where(v => v.LocalId == localId);
-
-            var venta = await query.FirstOrDefaultAsync(v => v.Id == ventaId);
+            var venta = await _db.Ventas
+                .Include(v => v.Items)
+                .Where(v => v.LocalId == localId)
+                .FirstOrDefaultAsync(v => v.Id == ventaId);
 
             if (venta == null)
                 throw new ReglaNegocioException("La venta no existe.");
 
-            venta.EstadoVenta =
-                venta.EstadoVenta == EstadoVenta.Confirmada
-                ? EstadoVenta.Anulada
-                : EstadoVenta.Confirmada;
+            var anular = venta.EstadoVenta == EstadoVenta.Confirmada;
+            venta.EstadoVenta = anular ? EstadoVenta.Anulada : EstadoVenta.Confirmada;
+
+            // F-06: anular devuelve el stock; volver a confirmar lo descuenta otra vez. En la misma transacción.
+            var negativos = await _stock.MoverPorVentaAsync(venta,
+                anular ? TipoMovimientoStock.Anulacion : TipoMovimientoStock.Reconfirmacion);
 
             await _db.SaveChangesAsync();
+            await tx.CommitAsync();
+
+            return negativos;
         }
 
 

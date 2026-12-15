@@ -84,6 +84,19 @@ window.VentasModal = (function () {
             return Math.round(Number(n || 0) * 100) / 100;
         }
 
+        const cantidad = (v) => Number(v).toLocaleString("es-AR", { maximumFractionDigits: 3 });
+
+        // F-06: si la cantidad supera lo que hay, se avisa en la línea. No frena la venta (D-62):
+        // el stock puede no coincidir con la realidad. Un producto sin contar (stock null) no avisa.
+        function avisoStock(it) {
+            if (it.stock === null || it.stock === undefined) return "";
+            const queda = round2(Number(it.stock) - Number(it.cantidad));
+            if (queda >= 0) return "";
+            return `<div class="small text-warning-emphasis venta-aviso-stock">
+                      <i class="bi bi-exclamation-circle"></i> Hay ${cantidad(it.stock)}: el stock va a quedar en ${cantidad(queda)}
+                    </div>`;
+        }
+
         function recalc() {
             let total = 0;
 
@@ -129,7 +142,7 @@ window.VentasModal = (function () {
                 if (sinPrecio) tr.classList.add("table-warning");
 
                 tr.innerHTML = `
-          <td class="celda-titulo">${it.display}</td>
+          <td class="celda-titulo">${it.display}${avisoStock(it)}</td>
 
           <td class="text-center" data-label="Cantidad">
             <input type="number"
@@ -243,6 +256,8 @@ window.VentasModal = (function () {
                 const id = x.id ?? x.Id;
                 const display = x.display ?? x.Display;
                 const precioSugerido = x.precioSugerido ?? x.PrecioSugerido ?? null;
+                const stock = x.stock ?? x.Stock ?? null;
+                const textoStock = stock === null ? "sin contar" : `quedan ${cantidad(stock)}`;
 
                 const a = document.createElement("button");
                 a.type = "button";
@@ -250,13 +265,13 @@ window.VentasModal = (function () {
                 a.innerHTML = `
           <div class="d-flex justify-content-between">
             <div class="fw-semibold">${display}</div>
-            <div class="text-muted small">${precioSugerido ? money(precioSugerido) : "sin precio"
-                    }</div>
+            <div class="text-muted small text-end">${precioSugerido ? money(precioSugerido) : "sin precio"
+                    }<div class="${stock !== null && stock <= 0 ? "text-danger" : ""}">${textoStock}</div></div>
           </div>
         `;
 
                 a.addEventListener("click", () => {
-                    productoElegido = { id, display, precio: precioSugerido };
+                    productoElegido = { id, display, precio: precioSugerido, stock };
                     productoInput.value = display;
                     clearList(productoResultados);
                 });
@@ -379,6 +394,7 @@ window.VentasModal = (function () {
                     display: productoElegido.display,
                     cantidad: cantidad,
                     precio: productoElegido.precio ? Number(productoElegido.precio) : 0,
+                    stock: productoElegido.stock,
                     subtotal: 0,
                 });
             }
@@ -518,6 +534,10 @@ window.VentasModal = (function () {
         // Confirmar (POST JSON)
         // -------------------------
         btnConfirmar.addEventListener("click", async () => {
+            // Un doble toque no tiene que cargar la venta dos veces.
+            if (btnConfirmar.disabled) return;
+            btnConfirmar.disabled = true;
+
             const tokenInput =
                 document.querySelector("#antiForgeryForm input[name='__RequestVerificationToken']") ||
                 document.querySelector("input[name='__RequestVerificationToken']");
@@ -536,18 +556,30 @@ window.VentasModal = (function () {
                 })),
             };
 
-            const res = await fetch("/Ventas/Confirmar", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    RequestVerificationToken: token,
-                },
-                body: JSON.stringify(payload),
-            });
+            let res;
+            try {
+                res = await fetch("/Ventas/Confirmar", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        RequestVerificationToken: token,
+                    },
+                    body: JSON.stringify(payload),
+                });
+            } catch {
+                btnConfirmar.disabled = false;
+                alert("No se pudo conectar con el sistema. Probá de nuevo.");
+                return;
+            }
 
             if (res.ok) {
-                location.reload();
+                // Sin recargar la pantalla: se cierra la ventana, se muestran los mensajes ("Venta confirmada"
+                // y el aviso de stock, si hay) y se actualizan la tabla y los números con los filtros actuales.
+                if (window.parcial) await window.parcial.recargar();
+                else bootstrap.Modal.getInstance(modalEl)?.hide();
+                if (window.ventas) await window.ventas.refreshTable();
             } else {
+                btnConfirmar.disabled = false;
                 const msg = await res.text();
                 alert(msg || "Error al confirmar venta.");
             }
@@ -618,6 +650,22 @@ window.VentasModal = (function () {
         if (alt) alt.innerHTML = html;
     }
 
+    function mostrarAviso(texto) {
+        const kpis = document.getElementById("ventasKpisWrap");
+        if (!kpis) return;
+        const div = document.createElement("div");
+        div.className = "alert alert-warning alert-dismissible fade show";
+        div.setAttribute("role", "status");
+        div.textContent = texto;
+        const cerrar = document.createElement("button");
+        cerrar.type = "button";
+        cerrar.className = "btn-close";
+        cerrar.setAttribute("data-bs-dismiss", "alert");
+        cerrar.setAttribute("aria-label", "Cerrar");
+        div.appendChild(cerrar);
+        kpis.parentNode.insertBefore(div, kpis);
+    }
+
     document.addEventListener("click", async (e) => {
         const btn = e.target.closest("[data-toggle-estado]");
         if (!btn) return;
@@ -646,6 +694,10 @@ window.VentasModal = (function () {
                 alert(text || "No se pudo cambiar la venta. Recargá la página y probá de nuevo.");
                 return;
             }
+
+            // F-06: volver a confirmar descuenta otra vez; si algo quedó negativo, se avisa arriba (no se frena).
+            const aviso = res.headers.get("X-Aviso");
+            if (aviso) mostrarAviso(decodeURIComponent(aviso));
 
             // Anular o reactivar cambia los totales y la ganancia: se recargan tabla y números con los filtros actuales.
             if (window.ventas) await window.ventas.refreshTable();

@@ -27,6 +27,7 @@ namespace Valentina_Clear.Application.Servicios.Historial
             TipoRegistro.Local => "Local",
             TipoRegistro.TipoVenta => "Tipo de venta",
             TipoRegistro.MedioPago => "Medio de pago",
+            TipoRegistro.Stock => "Stock",
             _ => tipo.ToString()
         };
 
@@ -41,6 +42,7 @@ namespace Valentina_Clear.Application.Servicios.Historial
             TipoRegistro.Local => "el local",
             TipoRegistro.TipoVenta => "el tipo de venta",
             TipoRegistro.MedioPago => "el medio de pago",
+            TipoRegistro.Stock => "el stock de",
             _ => tipo.ToString()
         };
 
@@ -50,6 +52,9 @@ namespace Valentina_Clear.Application.Servicios.Historial
 
             switch (r.Accion)
             {
+                case AccionHistorial.Alta when r.Tipo == TipoRegistro.Stock:
+                    return FraseStock(r);
+
                 case AccionHistorial.Alta when r.Tipo == TipoRegistro.Venta:
                     var total = r.Cambios.FirstOrDefault(c => c.Campo == ReglasHistorial.CampoTotal)?.Despues;
                     return $"Confirmó la venta {r.EntidadNombre}" + (total != null ? $" por {total}" : "");
@@ -75,11 +80,37 @@ namespace Valentina_Clear.Application.Servicios.Historial
             return $"Cambió {cosa}";
         }
 
+        /// <summary>F-06: "Ingresó 10 de Lavandina Ayudín 1 L" o "Ajustó el stock de Lavandina Ayudín 1 L de 7 a 5".</summary>
+        private static string FraseStock(RegistroHistorial r)
+        {
+            string? V(string campo) => r.Cambios.FirstOrDefault(c => c.Campo == campo)?.Despues;
+
+            return V(ReglasHistorial.CampoMovimiento) == ReglasHistorial.MovimientoIngreso
+                ? $"Ingresó {V(ReglasHistorial.CampoCantidad)} de {r.EntidadNombre}"
+                : $"Ajustó el stock de {r.EntidadNombre} de {Valor(V(ReglasHistorial.CampoHabia))} a {Valor(V(ReglasHistorial.CampoQuedo))}";
+        }
+
+        /// <summary>Lo que ya dice la frase de un movimiento de stock, para no repetirlo en el detalle.</summary>
+        private static bool EnLaFraseDeStock(RegistroHistorial r, CambioCampo c)
+        {
+            if (c.Campo == ReglasHistorial.CampoMovimiento) return true;
+            var ingreso = r.Cambios.Any(x => x.Campo == ReglasHistorial.CampoMovimiento && x.Despues == ReglasHistorial.MovimientoIngreso);
+            return ingreso
+                ? c.Campo == ReglasHistorial.CampoCantidad
+                : c.Campo is ReglasHistorial.CampoHabia or ReglasHistorial.CampoQuedo or ReglasHistorial.CampoCantidad;
+        }
+
         /// <summary>Los campos que no entran en la frase, uno por línea.</summary>
         public static List<string> Detalle(RegistroHistorial r)
         {
             switch (r.Accion)
             {
+                case AccionHistorial.Alta when r.Tipo == TipoRegistro.Stock:
+                    return r.Cambios
+                        .Where(c => !EnLaFraseDeStock(r, c))
+                        .Select(c => $"{c.Campo}: {Valor(c.Despues)}")
+                        .ToList();
+
                 case AccionHistorial.Alta:
                     // Sin repetir lo que ya dice la frase: el total de la venta y el nombre de lo creado.
                     return r.Cambios
@@ -95,7 +126,10 @@ namespace Valentina_Clear.Application.Servicios.Historial
                     return new List<string>();
 
                 default:
-                    return r.Cambios.Select(Linea).ToList();
+                    // Al anular o volver a confirmar, un dato que solo tiene "después" (lo que quedó en negativo) va solo.
+                    return r.Cambios
+                        .Select(c => r.Accion != AccionHistorial.Cambio && c.Antes == null ? $"{c.Campo}: {Valor(c.Despues)}" : Linea(c))
+                        .ToList();
             }
         }
 
